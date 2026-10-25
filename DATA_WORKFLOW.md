@@ -1,7 +1,7 @@
 # Dataset workflow
 
-Git tracks code and DVC metadata. DVC tracks `data/raw/` and
-`freight_rfqs_484121.csv`. The original CIS553DATA folder is unchanged.
+Git tracks code and DVC metadata. DVC tracks the document collection in
+`data/raw/`. The original CIS553DATA folder is unchanged.
 
 ## Install
 
@@ -26,22 +26,19 @@ cache objects there; use `dvc pull` to reconstruct the original files.
 Put document collections under `data/raw/`, then run:
 
 ```bash
-dvc add data/raw freight_rfqs_484121.csv
+dvc add data/raw
 dvc push
-git add data/raw.dvc freight_rfqs_484121.csv.dvc
+git add data/raw.dvc
 git commit -m "Update dataset"
 git push
 ```
 
 For the initial setup, also commit `.dvc/`, `.dvcignore`, `.gitignore`,
-`data/.gitignore`, `requirements-dvc.txt`, and this guide. The staged removal
-of the CSV from Git keeps the working file intact; its previous Git history
-is retained.
+`data/.gitignore`, `requirements-dvc.txt`, and this guide.
 
 GitHub stores tracking metadata, not the data itself. Run `dvc push` before
 publishing a Git commit so collaborators can retrieve its dataset version.
-DVC uploads changed file objects; modifying a CSV uploads a new whole-file
-object, not only changed rows.
+DVC uploads new or changed file objects.
 
 ## Google Drive authentication
 
