@@ -1,0 +1,50 @@
+:root {
+    --main-color: #FFDD00;
+}
+* {
+    font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
+    background-color: #003366;
+    color: white;
+}
+body {
+    text-align: center;
+}
+.input-color {
+    background-color: white;
+    color: black;
+}
+#login {
+    font-size: 100px;
+}
+#login-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center; 
+    align-items: center;     
+    text-align: center;
+    width: 700px;
+    height: 300px;
+    border: 10px solid var(--main-color);
+    border-radius: 10px;
+    margin-inline: auto;
+}
+.login-label {
+    font-size: 30px;
+}
+.login-input {
+    width: 400px;
+    margin-bottom: 10px;
+    margin-right: 40px;
+    font-size: 40px;
+}
+#enter-btn {
+    width: 150px;
+    font-size: 30px;
+}
+#login-message {
+    color: red;
+}
+#signup-btn {
+    width: 100px;
+    font-size: 20px;
+}
