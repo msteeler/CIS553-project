@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- this tells the browset that this is HTML5 -->
+<html lang="en"> <!-- contains the entire HTML document -->
+<head> <!-- contains metadata about the HTML document -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShipQuote - Sign Up</title>
+    <link rel="stylesheet" href="style.css"> <!-- link html page to the style css file which has the appearance and layout styles -->
+</head>
+<body>
+
+    <h1>ShipQuote</h1> <!-- main heading for our application -->
+
+    <div class="signup-container"> <!-- container for the signup form  allow styling to happen using this class-->
+
+    <h2>Create Your Account</h2> <!-- sub heading for the sign up section -->
+
+    <form id="signupForm"> <!-- the form that holds the page and inputs for signup form -->
+
+        <label for="fullName">Full Name:</label> <!-- describe the input field -->
+        <input type="text" id="fullName" name="fullName" required> <!-- accepts and users name the required portion prevents submission when empty -->
+
+        <label for="email">Email Address:</label> <!-- input field for user email -->
+        <input type="email" id="email" name="email" required> <!-- accepts an email address required portion prevents submission when empty -->
+
+        <label for="password">Password:</label> <!-- input field for password -->
+        <input type="password" id="password" name="password" required> <!-- accepts password given by user required portion prevents submission when empty -->
+
+        <label for="confirmPassword">Confirm Password:</label> <!-- field to confirm password -->
+        <input type="password" id="confirmPassword" name="confirmPassword" required> <!-- accept the confirm password by user required portion prevents submission when empty -->
+
+        <label for="accountType">Account Type:</label> <!-- input field for account type -->
+        <select id="accountType" name="accountType" required> <!-- lets user choose an account type required portion prevents submission when empty -->
+            <option value="">Select Account Type</option>
+            <option value="Customer">Customer</option>
+            <option value="RFQ Analyst">RFQ Analyst</option>
+            <option value="Carrier">Shipping Company / Carrier</option>
+        </select>
+
+        <button type="submit">Create Account</button> <!-- Submits the form -->
+
+    </form>
+    </div> <!-- end of signup container -->
+
+     <!-- JavaScript for form validation -->
+    <script src="signup.js"></script>
+
+</body>
+</html>
