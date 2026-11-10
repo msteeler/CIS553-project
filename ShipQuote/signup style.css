@@ -1,0 +1,72 @@
+/*
+==================================================
+ShipQuote Sign-Up Page - CSS Documentation
+==================================================
+*/
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #09015a;
+    text-align: center;
+    margin: 0;
+    padding: 50px;
+}
+
+h1 {
+    color: #1d4ed8;
+    font-size: 36px;
+}
+
+h2 {
+    color: #333333;
+    font-size: 24px;
+}
+
+/* Sign-up form container */
+.signup-container {
+    background-color: white;
+    width: 100%;
+    max-width: 400px;
+    margin: 30px auto;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    box-sizing: border-box;
+    text-align: left;
+}
+/* Form labels */
+label {
+    display: block;
+    margin-top: 15px;
+    margin-bottom: 5px;
+    font-weight: bold;
+    color: #333;
+}
+
+/* Text fields and dropdown */
+input, select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    box-sizing: border-box;
+    font-size: 14px;
+}
+
+/* Create Account button */
+button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 25px;
+    background-color: #1d4ed8;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+/* Button hover effect */
+button:hover {
+    background-color: #1e40af;
+}
