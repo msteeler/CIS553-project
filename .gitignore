@@ -1,3 +1,9 @@
 .venv/
 .DS_Store
 /freight_rfqs_484121.csv
+/data/extraction/
+/.local-backups/
+__pycache__/
+.env
+.env.*
+!.env.example
