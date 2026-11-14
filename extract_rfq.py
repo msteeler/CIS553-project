@@ -1,4 +1,4 @@
-"""Read RFQ PDFs, extract shipment facts, or summarize extracted facts."""
+"""Read RFQ PDFs, extract facts, check evidence, or summarize saved facts."""
 
 import argparse
 import json
@@ -9,21 +9,23 @@ from rfq.readers import read_pdf
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["prepare", "extract", "summarize"], help="Read a PDF, extract facts, or summarize saved facts")
-    parser.add_argument("source", type=Path, help="PDF file, or extraction JSON for summarize")
+    parser.add_argument("command", choices=["prepare", "extract", "check", "summarize"], help="Read, extract, check evidence, or summarize")
+    parser.add_argument("source", type=Path, help="PDF file, or extraction JSON for check/summarize")
     parser.add_argument("--output", type=Path, help="New output file to create")
     parser.add_argument("--no-ocr", action="store_true", help="Extract existing PDF text only")
     parser.add_argument("--dry-run", action="store_true", help="Preview extraction chunks without API requests")
     args = parser.parse_args()
     if args.dry_run and args.command != "extract":
         parser.error("--dry-run is available with extract only")
-    if args.no_ocr and args.command == "summarize":
+    if args.no_ocr and args.command in {"check", "summarize"}:
         parser.error("--no-ocr applies to PDF reading commands only")
 
     root = Path(__file__).resolve().parent
     folder, extension = ("facts", ".json") if args.command == "extract" else ("reading", ".txt")
     if args.command == "summarize":
         folder, extension = "summaries", ".json"
+    if args.command == "check":
+        folder, extension = "checks", ".json"
     if args.dry_run:
         folder = "plans"
     output = args.output or root / "data/extraction" / folder / (args.source.stem + extension)
@@ -31,6 +33,24 @@ def main():
     try:
         if output.exists():
             raise FileExistsError("Output already exists; choose a different --output path.")
+        if args.command == "check":
+            from rfq.checks import check_evidence
+
+            if output.suffix.lower() != ".json":
+                raise ValueError("Use a .json --output path for the evidence report.")
+            extraction = json.loads(args.source.read_text(encoding="utf-8"))
+            result = {"source": extraction.get("source"), "source_facts_file": args.source.name,
+                      **check_evidence(extraction)}
+            output.parent.mkdir(parents=True, exist_ok=True)
+            with output.open("x", encoding="utf-8") as handle:
+                json.dump(result, handle, indent=2, ensure_ascii=False)
+                handle.write("\n")
+            print("Saved evidence report:", output)
+            print("Quotes matched:", result["quotes_matched"], "of", result["quotes_checked"])
+            print("Facts flagged:", result["facts_flagged"])
+            print("Status:", result["status"])
+            print("Quote matches do not prove factual correctness; review the PDF.")
+            return
         response_path = output.with_name(output.stem + ".response.json")
         if args.command in {"extract", "summarize"} and response_path.exists():
             raise FileExistsError("Response file already exists; choose another --output path.")

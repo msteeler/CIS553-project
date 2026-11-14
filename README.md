@@ -119,6 +119,29 @@ python extract_rfq.py extract path/to/document.pdf --dry-run
 The preview is saved under `data/extraction/plans/` with `status: prepared`.
 It contains source chunks and reading issues, but no extracted facts.
 
+## Check evidence quotes
+
+```bash
+python extract_rfq.py check data/extraction/facts/Shipping_Schedule.json
+```
+
+This local command writes `data/extraction/checks/Shipping_Schedule.json`
+without API calls. It checks that evidence refers to the fact's own chunk,
+that the cited segment matches its saved page text, and that each quote
+appears in that segment. Whitespace differences are allowed; changed words,
+punctuation and inserted `...` are not treated as exact matches. Found facts
+without a value or evidence are also flagged.
+
+The report lists affected fact IDs, counts matched quotes and retains source
+issues. `issues_found` means problems were detected. Even when all quotes
+match, the status remains `needs_review`: a match does not prove that a value,
+table relationship or interpretation is correct. The source facts and summary
+are preserved; this command does not repair, approve or rerun them. Previews
+cannot be checked. Incomplete extractions are reported as issues.
+
+Existing reports are protected from overwriting; use a new `.json` filename
+with `--output` to create another report.
+
 ## Summarize extracted facts
 
 After extraction completes successfully:
@@ -156,6 +179,7 @@ overwriting; choose a new `.json` path with `--output` for another run.
 | `rfq/readers.py` | Extracts native text or runs OCR, keeping page numbers and reading issues |
 | `rfq/chunking.py` | Splits text with overlap, page references and character offsets |
 | `rfq/extraction.py` | Processes chunks, saves responses and validates the facts format |
+| `rfq/checks.py` | Compares evidence quotes with saved source segments and pages |
 | `rfq/summarization.py` | Summarizes supported facts, validates fact links and renders plain text |
 | `.env.example` | Template for local API credentials, endpoint and model |
 | `requirements-extraction.txt` | Lists Python dependencies |
@@ -163,7 +187,7 @@ overwriting; choose a new `.json` path with `--output` for another run.
 
 ## Next milestones
 
-1. Add evidence checks and a human review workflow.
+1. Add a recorded human review workflow.
 2. Evaluate results against human-checked examples.
 
 OCR currently runs only when a page has no extractable text. Images on pages
@@ -171,4 +195,6 @@ that also contain native text are not separately read. Skew correction and OCR
 confidence reporting are not implemented yet. Text extraction and OCR do not
 guarantee that table relationships or complex reading order are preserved.
 LLM extraction uses readable text and cannot recover information missed by
-the reader. Automatic quote verification and a recorded review workflow are later milestones.
+the reader. Quote checks compare against the saved reader output, so OCR errors
+still require comparison with the original PDF. A recorded review workflow and
+better table reading are later milestones.
