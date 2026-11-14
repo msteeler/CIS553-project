@@ -5,15 +5,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ShipQuote - Sign Up</title>
+    <link rel="stylesheet" href="header.css">
     <link rel="stylesheet" href="signupstyle.css"> <!-- link html page to the style css file which has the appearance and layout styles -->
+    <script src="main.js" defer></script>
 </head>
 <body>
 
-    <h1>ShipQuote</h1> <!-- main heading for our application -->
+    <div data-site-header></div>
 
+    <main class="signup-content">
     <div class="signup-container"> <!-- container for the signup form  allow styling to happen using this class-->
 
-    <h2>Create Your Account</h2> <!-- sub heading for the sign up section -->
+    <h1>Create Your Account</h1>
 
     <form id="signupForm"> <!-- the form that holds the page and inputs for signup form -->
 
@@ -41,6 +44,7 @@
 
     </form>
     </div> <!-- end of signup container -->
+    </main>
 
      <!-- JavaScript for form validation -->
     <script src="signup.js"></script>

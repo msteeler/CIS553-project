@@ -9,7 +9,11 @@ body {
     background-color: #09015a;
     text-align: center;
     margin: 0;
-    padding: 50px;
+    padding: 0;
+}
+
+.signup-content {
+    padding: 1px 50px 50px;
 }
 
 h1 {

@@ -58,39 +58,66 @@ body {
     box-sizing: border-box;
     background-color: transparent;
 }
-.dashboard-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 76px;
-    padding: 0 5%;
-    border-bottom: 3px solid var(--main-color);
-    background-color: #00284f;
-}
-.dashboard-brand {
-    color: var(--main-color);
-    font-size: 30px;
-    font-weight: bold;
-    text-decoration: none;
-}
-.profile-button {
-    display: grid;
-    width: 44px;
-    height: 44px;
-    padding: 8px;
-    place-items: center;
-    border: 2px solid white;
-    border-radius: 50%;
-    cursor: pointer;
-}
-.profile-icon {
-    width: 100%;
-    height: 100%;
-    fill: white;
-}
 .dashboard-content {
     width: min(1200px, 92%);
     margin: 36px auto;
+}
+.profile-content {
+    width: min(1200px, 92%);
+    margin: 36px auto;
+    text-align: left;
+}
+.profile-greeting {
+    margin: 0 0 36px;
+    font-size: 48px;
+}
+.profile-rfqs {
+    max-width: 760px;
+}
+.profile-rfqs h2 {
+    margin: 0 0 18px;
+    font-size: 30px;
+}
+.profile-rfq-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 20px;
+    border: 1px solid #bbccdd;
+    border-radius: 8px;
+    background-color: #f5f8fc;
+    color: #103050;
+}
+.profile-rfq-info {
+    min-width: 0;
+    background-color: transparent;
+}
+.profile-rfq-title {
+    margin: 0 0 8px;
+    background-color: transparent;
+    color: #003366;
+    font-size: 21px;
+}
+.profile-rfq-status {
+    margin: 0;
+    background-color: transparent;
+    color: #666666;
+}
+.profile-rfq-view {
+    flex: 0 0 auto;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 6px;
+    background-color: #003366;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.profile-rfq-view:hover,
+.profile-rfq-view:focus-visible {
+    background-color: #0050a0;
 }
 .rfq-panel {
     padding: 24px;
@@ -109,7 +136,7 @@ body {
     font-size: 32px;
 }
 .rfq-count {
-    color: #d7e4f2;
+    color: #ddddee;
     font-size: 14px;
 }
 .rfq-list {
@@ -128,7 +155,7 @@ body {
     justify-content: space-between;
     gap: 24px;
     padding: 20px;
-    border: 1px solid #b7c8d9;
+    border: 1px solid #bbccdd;
     border-radius: 8px;
     background-color: #f5f8fc;
     color: #102c48;
@@ -199,12 +226,18 @@ body {
 }
 .submit-bid:hover,
 .submit-bid:focus-visible {
-    background-color: #00509e;
+    background-color: #0050a0;
 }
 
 @media (max-width: 760px) {
     .dashboard-content {
         margin: 22px auto;
+    }
+    .profile-content {
+        margin: 22px auto;
+    }
+    .profile-greeting {
+        font-size: 38px;
     }
     .rfq-panel {
         padding: 16px;
