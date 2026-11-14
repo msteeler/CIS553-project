@@ -1,10 +1,12 @@
-# RFQ document reader and fact extraction
+# RFQ document reading, extraction and summary
 
 Reads text from one PDF and saves it with page numbers. Pages with no
 extractable text are rendered at 300 dpi and read with Tesseract OCR. Pages
 that still have no text, and any OCR failures, are marked for inspection.
 The `extract` command sends readable page text to the configured LLM and saves
 shipment facts with their supporting quotes for human review.
+The `summarize` command turns a completed extraction into a plain-text summary
+with links to the facts used by each statement.
 
 ## Setup
 
@@ -117,6 +119,35 @@ python extract_rfq.py extract path/to/document.pdf --dry-run
 The preview is saved under `data/extraction/plans/` with `status: prepared`.
 It contains source chunks and reading issues, but no extracted facts.
 
+## Summarize extracted facts
+
+After extraction completes successfully:
+
+```bash
+python extract_rfq.py summarize data/extraction/facts/Shipping_Schedule.json
+```
+
+This makes one API request using the existing summary prompt and schema. It
+creates three ignored files under `data/extraction/summaries/`:
+
+- `Shipping_Schedule.txt`: a plain-text summary with fact references.
+- `Shipping_Schedule.json`: claims, their fact links, snapshots of supported
+  input facts and unresolved issues, with `status: needs_review`.
+- `Shipping_Schedule.response.json`: the original API response, retained even
+  if its content is incomplete or fails validation.
+
+IDs such as `fact-3` refer to the third fact in the source extraction's `facts`
+list. Only facts marked `found` with a value and evidence can support summary
+claims. Other facts become unresolved issues, and existing reading/extraction
+issues are retained even if the model omits them. Claims must cite valid fact
+IDs, but valid links alone do not prove that a statement is correct.
+
+Previews and incomplete extractions cannot be summarized. This first summary
+version accepts up to 64,000 characters of serialized facts and issues; larger
+inputs stop before a request, without truncation. Requests are not retried
+automatically. Existing summary, JSON and response files are protected from
+overwriting; choose a new `.json` path with `--output` for another run.
+
 ## Files
 
 | File | Purpose |
@@ -125,19 +156,19 @@ It contains source chunks and reading issues, but no extracted facts.
 | `rfq/readers.py` | Extracts native text or runs OCR, keeping page numbers and reading issues |
 | `rfq/chunking.py` | Splits text with overlap, page references and character offsets |
 | `rfq/extraction.py` | Processes chunks, saves responses and validates the facts format |
+| `rfq/summarization.py` | Summarizes supported facts, validates fact links and renders plain text |
 | `.env.example` | Template for local API credentials, endpoint and model |
 | `requirements-extraction.txt` | Lists Python dependencies |
-| `prompts/` and `schemas/` | Extraction instructions and required output formats; summarization is prepared for a later milestone |
+| `prompts/` and `schemas/` | Extraction/summary instructions and required output formats |
 
 ## Next milestones
 
-1. Summarize extracted facts.
-2. Add evidence checks and a human review workflow.
-3. Evaluate results against human-checked examples.
+1. Add evidence checks and a human review workflow.
+2. Evaluate results against human-checked examples.
 
 OCR currently runs only when a page has no extractable text. Images on pages
 that also contain native text are not separately read. Skew correction and OCR
 confidence reporting are not implemented yet. Text extraction and OCR do not
 guarantee that table relationships or complex reading order are preserved.
 LLM extraction uses readable text and cannot recover information missed by
-the reader. Automatic quote verification and summary generation are later milestones.
+the reader. Automatic quote verification and a recorded review workflow are later milestones.
