@@ -1,4 +1,4 @@
-"""Read an RFQ PDF or extract shipment facts from it."""
+"""Read RFQ PDFs, extract shipment facts, or summarize extracted facts."""
 
 import argparse
 import json
@@ -9,17 +9,21 @@ from rfq.readers import read_pdf
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["prepare", "extract"], help="Read PDF text or extract facts with the LLM")
-    parser.add_argument("source", type=Path, help="Path to one PDF file")
+    parser.add_argument("command", choices=["prepare", "extract", "summarize"], help="Read a PDF, extract facts, or summarize saved facts")
+    parser.add_argument("source", type=Path, help="PDF file, or extraction JSON for summarize")
     parser.add_argument("--output", type=Path, help="New output file to create")
     parser.add_argument("--no-ocr", action="store_true", help="Extract existing PDF text only")
     parser.add_argument("--dry-run", action="store_true", help="Preview extraction chunks without API requests")
     args = parser.parse_args()
     if args.dry_run and args.command != "extract":
         parser.error("--dry-run is available with extract only")
+    if args.no_ocr and args.command == "summarize":
+        parser.error("--no-ocr applies to PDF reading commands only")
 
     root = Path(__file__).resolve().parent
     folder, extension = ("facts", ".json") if args.command == "extract" else ("reading", ".txt")
+    if args.command == "summarize":
+        folder, extension = "summaries", ".json"
     if args.dry_run:
         folder = "plans"
     output = args.output or root / "data/extraction" / folder / (args.source.stem + extension)
@@ -28,8 +32,29 @@ def main():
         if output.exists():
             raise FileExistsError("Output already exists; choose a different --output path.")
         response_path = output.with_name(output.stem + ".response.json")
-        if args.command == "extract" and response_path.exists():
+        if args.command in {"extract", "summarize"} and response_path.exists():
             raise FileExistsError("Response file already exists; choose another --output path.")
+        if args.command == "summarize":
+            from rfq.summarization import summarize_facts, summary_text
+
+            if output.suffix.lower() != ".json":
+                raise ValueError("Use a .json --output path; a companion .txt summary will also be created.")
+            text_path = output.with_suffix(".txt")
+            if text_path.exists():
+                raise FileExistsError("Text summary already exists; choose another --output path.")
+            extraction = json.loads(args.source.read_text(encoding="utf-8"))
+            result = {"source": extraction.get("source"), "source_facts_file": args.source.name,
+                      **summarize_facts(extraction, response_path)}
+            with output.open("x", encoding="utf-8") as handle:
+                json.dump(result, handle, indent=2, ensure_ascii=False)
+                handle.write("\n")
+            with text_path.open("x", encoding="utf-8") as handle:
+                handle.write(summary_text(result))
+            print("Saved summary:", text_path)
+            print("Saved claims and fact links:", output)
+            print("Original response:", response_path)
+            print("Status: needs_review. Check the summary against its facts and the PDF.")
+            return
         pages = read_pdf(args.source, use_ocr=not args.no_ocr)
         if args.command == "extract":
             from rfq.extraction import extract_facts
