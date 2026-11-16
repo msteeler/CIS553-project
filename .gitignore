@@ -2,6 +2,7 @@
 .DS_Store
 /freight_rfqs_484121.csv
 /data/extraction/
+/data/pricing/live/
 /.local-backups/
 __pycache__/
 .env
