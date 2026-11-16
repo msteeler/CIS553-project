@@ -44,9 +44,9 @@ body {
 #login-message {
     color: red;
 }
-#signup-btn {
-    width: 100px;
-    font-size: 20px;
+#login-signup-btn {
+    width: 300px;
+    font-size: 25px;
 }
 
 .dashboard-page {
@@ -67,6 +67,97 @@ body {
     margin: 36px auto;
     text-align: left;
 }
+.create-rfq-content {
+    width: min(1200px, 92%);
+    margin: 36px auto;
+    text-align: left;
+}
+.create-rfq-intro {
+    margin: -20px 0 24px;
+    color: #d7e4f2;
+}
+.rfq-pipeline {
+    max-width: 760px;
+}
+.rfq-module {
+    padding: 24px;
+    border: 1px solid #bbccdd;
+    border-radius: 10px;
+    background-color: #bbccdd;
+}
+.rfq-module h2 {
+    margin: 0 0 20px;
+    background-color: transparent;
+    color: #003366;
+}
+.rfq-module label {
+    display: block;
+    margin: 0 0 6px;
+    background-color: transparent;
+    color: #003366;
+    font-weight: bold;
+}
+.rfq-module input[type="text"],
+.rfq-module textarea {
+    display: block;
+    width: 100%;
+    margin: 0 0 18px;
+    padding: 10px 12px;
+    border: 1px solid #9aafc4;
+    border-radius: 6px;
+    background-color: white;
+    color: #003366;
+    font-size: 16px;
+}
+.rfq-describe-textinput {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+}
+.rfq-form-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+}
+.rfq-form-actions button {
+    min-width: 0;
+    min-height: 48px;
+    flex: 1 1 0;
+    border: 0;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.rfq-upload-btn {
+    background-color: #88bbff;
+    color: #003366;
+}
+.rfq-upload-btn:hover,
+.rfq-upload-btn:focus-visible {
+    background-color: #5588ff;
+}
+.rfq-send-btn {
+    background-color: #003366;
+    color: white;
+}
+.rfq-send-btn:hover,
+.rfq-send-btn:focus-visible {
+    background-color: #0050a0;
+}
+.rfq-upload-files,
+.rfq-form-message {
+    overflow-wrap: anywhere;
+    margin: 12px 0 0;
+}
+.rfq-upload-files {
+    background-color: transparent;
+    color: #003366;
+}
+.rfq-form-message {
+    color: #a11b1b;
+}
 .profile-greeting {
     margin: 0 0 36px;
     font-size: 48px;
@@ -74,9 +165,51 @@ body {
 .profile-rfqs {
     max-width: 760px;
 }
-.profile-rfqs h2 {
+.profile-rfqs-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
     margin: 0 0 18px;
+}
+.profile-rfqs-heading h2 {
+    margin: 0;
     font-size: 30px;
+}
+.create-rfq-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border: 0px;
+    border-radius: 8px;
+    background-color: #88bbff;
+    color: #003366;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.create-rfq-btn img {
+    width: 30px;
+    height: 30px;
+    background-color: transparent;
+    object-fit: contain;
+}
+.create-rfq-btn span {
+    background-color: transparent;
+    color: #003366;
+}
+.create-rfq-btn:hover,
+.create-rfq-btn:focus-visible {
+    background-color: #5588ff;
+}
+.profile-rfq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.profile-rfq-empty {
+    color: #666666;
 }
 .profile-rfq-entry {
     display: flex;
@@ -86,7 +219,7 @@ body {
     padding: 20px;
     border: 1px solid #bbccdd;
     border-radius: 8px;
-    background-color: #f5f8fc;
+    background-color: #ffffff;
     color: #103050;
 }
 .profile-rfq-info {
@@ -104,7 +237,7 @@ body {
     background-color: transparent;
     color: #666666;
 }
-.profile-rfq-view {
+.profile-rfq-btn {
     flex: 0 0 auto;
     padding: 12px 20px;
     border: 0;
@@ -115,9 +248,42 @@ body {
     font-weight: bold;
     cursor: pointer;
 }
-.profile-rfq-view:hover,
-.profile-rfq-view:focus-visible {
+.profile-rfq-btn:hover,
+.profile-rfq-btn:focus-visible {
     background-color: #0050a0;
+}
+.profile-rfq-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 10px;
+    background-color: transparent;
+}
+.profile-rfq-delete-btn {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    place-items: center;
+    border: 2px solid #ff0000;
+    border-radius: 8px;
+    background-color: rgba(255, 0, 0, 0.12);
+    color: #ff0000;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+}
+.profile-rfq-delete-btn img {
+    display: block;
+    width: 24px;
+    height: 24px;
+    background-color: transparent;
+    object-fit: contain;
+}
+.profile-rfq-delete-btn:hover,
+.profile-rfq-delete-btn:focus-visible {
+    background-color: rgba(255, 0, 0, 0.28);
 }
 .rfq-panel {
     padding: 24px;
@@ -184,6 +350,9 @@ body {
 .rfq-columns .rfq-label {
     color: black;
 }
+#rfq-describe-form {
+    background-color: rgba(0, 0, 0, 0);
+}
 .rfq-description h3 {
     margin: 0 0 6px;
     font-size: 15px;
@@ -236,8 +405,18 @@ body {
     .profile-content {
         margin: 22px auto;
     }
+    .create-rfq-content {
+        margin: 22px auto;
+    }
     .profile-greeting {
         font-size: 38px;
+    }
+    .profile-rfqs-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .rfq-module {
+        padding: 16px;
     }
     .rfq-panel {
         padding: 16px;

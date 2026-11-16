@@ -1,60 +1,76 @@
-/*
-==================================================
-ShipQuote Sign-Up Page - CSS Documentation
-==================================================
-*/
+:root {
+    --main-color: #FFDD00;
+}/* Main tree everything the page descends from */
+
+* {
+    font-family: 'Franklin Gothic Medium',
+                 'Arial Narrow',
+                 Arial, sans-serif;
+    box-sizing: border-box;
+}
 
 body {
-    font-family: Arial, sans-serif;
-    background-color: #09015a;
+    background-color: #003366;
+    color: white;
     text-align: center;
     margin: 0;
-    padding: 0;
+    padding: 50px 20px;
 }
 
-.signup-content {
-    padding: 1px 50px 50px;
-}
-
+/* Sign-Up title */
 h1 {
-    color: #1d4ed8;
-    font-size: 36px;
+    font-size: 100px;
+    color: white;
+    margin-bottom: 20px;
 }
-
+/* Create your account heading of page */
 h2 {
-    color: #333333;
+    color: white;
     font-size: 24px;
 }
 
-/* Sign-up form container */
+/* Same 700px container as Login with same border and color */
 .signup-container {
-    background-color: white;
-    width: 100%;
-    max-width: 400px;
-    margin: 30px auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+
+    width: 700px;
+    max-width: 100%;
+    height: auto;
+
     padding: 30px;
+    margin: 30px auto;
+
+    background-color: #003366;
+    border: 10px solid var(--main-color);
     border-radius: 10px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    box-sizing: border-box;
+
     text-align: left;
 }
+
 /* Form labels */
 label {
     display: block;
+    font-size: 30px;
+    color: white;
     margin-top: 15px;
     margin-bottom: 5px;
-    font-weight: bold;
-    color: #333;
 }
 
-/* Text fields and dropdown */
+/* Form inputs */
 input, select {
     width: 100%;
     padding: 12px;
+    margin-bottom: 10px;
+
+    background-color: white;
+    color: black;
+
     border: 1px solid #ccc;
     border-radius: 5px;
-    box-sizing: border-box;
-    font-size: 14px;
+    font-size: 24px;
 }
 
 /* Create Account button */
@@ -62,15 +78,16 @@ button {
     width: 100%;
     padding: 12px;
     margin-top: 25px;
-    background-color: #1d4ed8;
-    color: white;
+
+    background-color: #FFDD00;
+    color: #003366;
+
     border: none;
     border-radius: 5px;
-    font-size: 16px;
+    font-size: 24px;
     cursor: pointer;
 }
 
-/* Button hover effect */
 button:hover {
-    background-color: #1e40af;
+    background-color: #e6c700;
 }
