@@ -382,6 +382,8 @@ body {
     margin: 0;
     overflow-wrap: anywhere;
 }
+
+.review-bid,
 .submit-bid {
     flex: 0 0 auto;
     padding: 12px 16px;
@@ -393,6 +395,8 @@ body {
     font-weight: bold;
     cursor: pointer;
 }
+.review-bid:hover,
+.review-bid:focus-visible,
 .submit-bid:hover,
 .submit-bid:focus-visible {
     background-color: #0050a0;
