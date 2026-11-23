@@ -5,47 +5,49 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ShipQuote - Sign Up</title>
-    <link rel="stylesheet" href="signupstyle.css"> <!-- link html page to the style css file which has the appearance and layout styles -->
+    <link rel="stylesheet" href="style.css"> <!-- link html page to the style css file which has the appearance and layout styles -->
     <script src="main.js" defer></script>
 </head>
 <body>
 
-    <h1 id="signup">Sign Up</h1> <!-- main heading for our application -->
+    <h1 class="login-signup-header">Sign Up</h1> <!-- main heading for our application -->
 
     <div class="signup-container"> <!-- container for the signup form  allow styling to happen using this class-->
 
     <h2>Create Your Account</h2> <!-- sub heading for the sign up section -->
 
-    <form id="signupForm"> <!-- the form that holds the page and inputs for signup form -->
+    <form id="signupForm" class="login-signup-container"> <!-- the form that holds the page and inputs for signup form -->
 
-        <label for="username">Username:</label>
-        <input type="text" id="username" name="username" autocomplete="username" required>
+        <label class="login-signup-label" for="username">Username:</label>
+        <input class="login-signup-input" type="text" id="username" name="username" autocomplete="username" required>
 
-        <label for="fullName">Full Name:</label> <!-- describe the input field -->
-        <input type="text" id="fullName" name="fullName" required> <!-- accepts and users name the required portion prevents submission when empty -->
+        <label class="login-signup-label" for="fullName">Full Name:</label> <!-- describe the input field -->
+        <input class="login-signup-input" type="text" id="fullName" name="fullName" required> <!-- accepts and users name the required portion prevents submission when empty -->
 
-        <label for="email">Email Address:</label> <!-- input field for user email -->
-        <input type="email" id="email" name="email" required> <!-- accepts an email address required portion prevents submission when empty -->
+        <label class="login-signup-label" for="email">Email Address:</label> <!-- input field for user email -->
+        <input class="login-signup-input" type="email" id="email" name="email" required> <!-- accepts an email address required portion prevents submission when empty -->
 
-        <label for="password">Password:</label> <!-- input field for password -->
-        <input type="password" id="password" name="password" required> <!-- accepts password given by user required portion prevents submission when empty -->
+        <label class="login-signup-label" for="password">Password:</label> <!-- input field for password -->
+        <input class="login-signup-input" type="password" id="password" name="password" required> <!-- accepts password given by user required portion prevents submission when empty -->
 
-        <label for="confirmPassword">Confirm Password:</label> <!-- field to confirm password -->
-        <input type="password" id="confirmPassword" name="confirmPassword" required> <!-- accept the confirm password by user required portion prevents submission when empty -->
+        <label class="login-signup-label" for="confirmPassword">Confirm Password:</label> <!-- field to confirm password -->
+        <input class="login-signup-input" type="password" id="confirmPassword" name="confirmPassword" required> <!-- accept the confirm password by user required portion prevents submission when empty -->
 
-        <label for="accountType">Account Type:</label> <!-- input field for account type -->
-        <select id="accountType" name="accountType" required> <!-- lets user choose an account type required portion prevents submission when empty -->
+        <label class="login-signup-label" for="accountType">Account Type:</label> <!-- input field for account type -->
+        <select id="accountType" class="login-signup-input" name="accountType" required> <!-- lets user choose an account type required portion prevents submission when empty -->
             <option value="">Select Account Type</option>
             <option value="Customer">Customer</option>
             <option value="RFQ Analyst">RFQ Analyst</option>
             <option value="Carrier">Shipping Company / Carrier</option>
         </select>
 
-        <button type="submit">Create Account</button> <!-- Submits the form -->
+        <button class="signup-create-btn" type="submit">Create Account</button> <!-- Submits the form -->
 
     </form>
     <p id="signup-message" role="status" aria-live="polite"></p>
     </div> <!-- end of signup container -->
+    <br>
+    <button class="input-color" id="login-signup-btn" onclick="window.location.href='login.html'">Already have an account? Login</button>
 
 </body>
 </html>

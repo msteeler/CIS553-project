@@ -13,34 +13,60 @@ body {
     background-color: white;
     color: black;
 }
-#login {
+.login-signup-header {
     font-size: 100px;
 }
-#login-container {
+.login-signup-container {
     display: flex;
     flex-direction: column;
     justify-content: center; 
     align-items: center;     
     text-align: center;
     width: 700px;
-    height: 300px;
+    padding: 20px;
+    /* height: 300px; */
     border: 10px solid var(--main-color);
     border-radius: 10px;
     margin-inline: auto;
 }
-.login-label {
+.login-signup-label {
+    display: block;
     font-size: 30px;
+    color: white;
+    margin-top: 15px;
+    margin-bottom: 5px;
 }
-.login-input {
-    width: 400px;
+.login-signup-input {
+    width: 80%;
+    padding: 12px;
     margin-bottom: 10px;
-    margin-right: 40px;
-    font-size: 40px;
+
+    background-color: white;
+    color: black;
+
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 24px;
 }
 #enter-btn {
     width: 150px;
     font-size: 30px;
 }
+.signup-create-btn {
+    width: 50%;
+    padding: 12px;
+    margin-top: 25px;
+
+    background-color: #FFDD00;
+    color: #003366;
+
+    border: none;
+    border-radius: 5px;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+
 #login-message {
     color: red;
 }

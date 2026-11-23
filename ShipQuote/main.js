@@ -4,18 +4,33 @@ const passwordInput = document.getElementById("login-password");
 const loginMessage = document.getElementById("login-message");
 const signupForm = document.getElementById("signupForm");
 const signupMessage = document.getElementById("signup-message");
-// Browser-only demo storage is inspectable and editable through DevTools.
-// TODO: Look into fixing this if we have more time! (I went this route because it's a whole lot less complicated.)
-const accountStorageKey = "shipquote.accounts";
+
+const storageKeys = {
+    accounts: "shipquote.accounts",
+    rfqs: "shipquote.rfqs",
+};
 const profileCookieName = "shipquote.profile";
 const passwordHashIterations = 310000;
 
-function getAccounts() {
-    const accounts = JSON.parse(localStorage.getItem(accountStorageKey) || "[]");
-    if (!Array.isArray(accounts)) {
-        throw new Error("Saved account data is invalid.");
+function readStoredJson(key, fallback) {
+    const rawValue = localStorage.getItem(key);
+    if (rawValue === null) {
+        return fallback;
     }
+    return JSON.parse(rawValue);
+}
+
+function writeStoredJson(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+}
+
+function getAccounts() {
+    const accounts = readStoredJson(storageKeys.accounts, []);
     return accounts;
+}
+
+function saveAccounts(accounts) {
+    writeStoredJson(storageKeys.accounts, accounts);
 }
 
 function encodeBytes(bytes) {
@@ -23,13 +38,7 @@ function encodeBytes(bytes) {
 }
 
 async function hashPassword(password, salt) {
-    const key = await crypto.subtle.importKey(
-        "raw",
-        new TextEncoder().encode(password),
-        "PBKDF2",
-        false,
-        ["deriveBits"]
-    );
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
     const hash = await crypto.subtle.deriveBits(
         {
             name: "PBKDF2",
@@ -49,27 +58,37 @@ function saveProfileCookie(profile) {
 }
 
 function getProfileFromCookie() {
-    const cookie = document.cookie
-        .split("; ")
-        .find((part) => part.startsWith(`${profileCookieName}=`));
-    if (!cookie) {
-        return null;
-    }
+    const cookie = document.cookie.split("; ").find((part) => part.startsWith(`${profileCookieName}=`));
+    if (!cookie) return null;
 
     try {
         return JSON.parse(decodeURIComponent(cookie.slice(profileCookieName.length + 1)));
     } catch (error) {
-        console.error("Unable to read the saved profile cookie.", error);
+        console.error("Unable to read the saved profile cookie", error);
         return null;
     }
 }
 
-// TODO: More user account settings:
-/* 
-    - if user is logged in and accesses signup/login, redirect them to their profile
-    - if user isn't logged in and accesses anything besides signup/login, redirect them to login
-    - if username is the same as another user in the system, sign up should be rejected
-*/
+function getUserRfqStorageKey(username = getProfileFromCookie()?.username) {
+    if (!username) return null;
+    return `${storageKeys.rfqs}:${encodeURIComponent(username.toLowerCase())}`;
+}
+
+function getCurrentUserRfqs() {
+    const storageKey = getUserRfqStorageKey();
+    if (!storageKey) {
+        return [];
+    }
+    const rfqs = readStoredJson(storageKey, []);
+    return rfqs;
+}
+
+function saveCurrentUserRfqs(rfqs, username = getProfileFromCookie()?.username) {
+    const storageKey = getUserRfqStorageKey(username);
+    if (!storageKey) throw new Error("Error: No user is logged in");
+    writeStoredJson(storageKey, rfqs);
+}
+
 if (signupForm) {
     signupForm.addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -77,13 +96,13 @@ if (signupForm) {
         const username = document.getElementById("username").value.trim();
         const fullName = document.getElementById("fullName").value.trim();
         const email = document.getElementById("email").value.trim();
-        const passwordInput = document.getElementById("password");
+        const signupPasswordInput = document.getElementById("password");
         const confirmPasswordInput = document.getElementById("confirmPassword");
         const submitButton = signupForm.querySelector('button[type="submit"]');
 
-        if (passwordInput.value !== confirmPasswordInput.value) {
+        if (signupPasswordInput.value !== confirmPasswordInput.value) {
             signupMessage.textContent = "Passwords do not match.";
-            passwordInput.value = "";
+            signupPasswordInput.value = "";
             confirmPasswordInput.value = "";
             return;
         }
@@ -103,17 +122,17 @@ if (signupForm) {
                 email,
                 accountType: document.getElementById("accountType").value,
                 passwordSalt: encodeBytes(salt),
-                passwordHash: await hashPassword(passwordInput.value, salt),
+                passwordHash: await hashPassword(signupPasswordInput.value, salt),
             };
             accounts.push(account);
-            localStorage.setItem(accountStorageKey, JSON.stringify(accounts));
+            saveAccounts(accounts);
             saveProfileCookie({ username: account.username, fullName: account.fullName });
             window.location.href = "profile.html";
         } catch (error) {
             console.error("Unable to create account.", error);
             signupMessage.textContent = "Unable to create your account. Please try again.";
         } finally {
-            passwordInput.value = "";
+            signupPasswordInput.value = "";
             confirmPasswordInput.value = "";
             submitButton.disabled = false;
         }
@@ -153,9 +172,12 @@ if (loginForm) {
     });
 }
 
-const signupButton = document.getElementById("signup-btn");
-if (signupButton) {
-    signupButton.addEventListener("click", () => {
+const signupNavigationButton = document.getElementById("login-signup-btn");
+if (signupNavigationButton) {
+    signupNavigationButton.addEventListener("click", (event) => {
+        if (signupNavigationButton.tagName === "BUTTON" && signupNavigationButton.type !== "button") {
+            event.preventDefault();
+        }
         window.location.href = "signup.html";
     });
 }
@@ -189,35 +211,16 @@ if (headerMount) {
             displaySavedProfile();
         })
         .catch((error) => {
-            console.error("Unable to load the shared header.", error);
+            console.error("Unable to load the shared header", error);
         });
 }
 
 const profileRfqList = document.querySelector("[data-profile-rfq-list]");
-const profileRfqStorageKey = "shipquote.rfqs";
 const createRfqButton = document.getElementById("create-rfq-button");
 const profileRfqEmpty = document.querySelector("[data-profile-rfq-empty]");
 
-function getUserRfqStorageKey(username = getProfileFromCookie()?.username) {
-    if (!username) {
-        return null;
-    }
-    return `${profileRfqStorageKey}:${encodeURIComponent(username.toLowerCase())}`;
-}
-
-function getCurrentUserRfqs() {
-    const storageKey = getUserRfqStorageKey();
-    const rfqs = storageKey ? JSON.parse(localStorage.getItem(storageKey) || "[]") : [];
-    if (!Array.isArray(rfqs)) {
-        throw new Error("Saved RFQ data is invalid.");
-    }
-    return rfqs;
-}
-
 function renderProfileRfqs() {
-    if (!profileRfqList) {
-        return;
-    }
+    if (!profileRfqList) return;
 
     profileRfqList.querySelectorAll("[data-saved-rfq]").forEach((entry) => {
         entry.remove();
@@ -290,11 +293,10 @@ if (profileRfqList) {
         const deleteButton = event.target.closest(".profile-rfq-delete-btn");
         if (deleteButton) {
             const entry = deleteButton.closest(".profile-rfq-entry");
-            const storageKey = getUserRfqStorageKey();
-            if (entry.hasAttribute("data-saved-rfq") && storageKey) {
+            if (entry && entry.hasAttribute("data-saved-rfq")) {
                 try {
                     const savedRfqs = getCurrentUserRfqs().filter((rfq) => rfq.id !== entry.dataset.rfqId);
-                    localStorage.setItem(storageKey, JSON.stringify(savedRfqs));
+                    saveCurrentUserRfqs(savedRfqs);
                     renderProfileRfqs();
                 } catch (error) {
                     console.error("Unable to delete the RFQ.", error);
@@ -310,16 +312,12 @@ renderProfileRfqs();
 
 async function loadRfqPipeline() {
     const pipeline = document.querySelector("[data-rfq-pipeline]");
-    if (!pipeline) {
-        return;
-    }
+    if (!pipeline) return;
 
     const modules = ["create-rfq-pipeline/create-rfq-describe.html"];
     for (const modulePath of modules) {
         const response = await fetch(modulePath);
-        if (!response.ok) {
-            throw new Error(`Unable to load ${modulePath}: ${response.status}`);
-        }
+        if (!response.ok) throw new Error(`Unable to load ${modulePath}: ${response.status}`);
         pipeline.insertAdjacentHTML("beforeend", await response.text());
     }
 
@@ -350,8 +348,7 @@ async function loadRfqPipeline() {
     form.addEventListener("submit", (event) => {
         event.preventDefault();
         const profile = getProfileFromCookie();
-        const storageKey = getUserRfqStorageKey(profile?.username);
-        if (!storageKey) {
+        if (!profile?.username) {
             formMessage.textContent = "Please log in before creating an RFQ.";
             return;
         }
@@ -370,7 +367,7 @@ async function loadRfqPipeline() {
                 createdAt: new Date().toISOString(),
             };
             savedRfqs.push(rfq);
-            localStorage.setItem(storageKey, JSON.stringify(savedRfqs));
+            saveCurrentUserRfqs(savedRfqs, profile.username);
             window.location.href = "profile.html";
         } catch (error) {
             console.error("Unable to save the RFQ.", error);
@@ -380,7 +377,6 @@ async function loadRfqPipeline() {
 }
 
 loadRfqPipeline().catch((error) => {
-    console.error("Unable to initialize the RFQ pipeline.", error);
     const pipeline = document.querySelector("[data-rfq-pipeline]");
     if (pipeline) {
         pipeline.textContent = "Unable to load the RFQ form. Please try again later.";

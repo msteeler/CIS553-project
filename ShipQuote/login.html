@@ -9,19 +9,19 @@
 	<script type="text/javascript" src="main.js" defer></script>
 </head>
 <body>
-    <h1 id="login">Login</h1>
-    <form id="login-container" novalidate>
+    <h1 class="login-signup-header">Login</h1>
+    <form id="login-container" class="login-signup-container" novalidate>
         <div id="login-fields">
-            <label class="login-label" for="login-username">Username:&nbsp;</label>
-            <input id="login-username" name="username" class="login-input input-color" type="text" autocomplete="username">
+            <label class="login-signup-label" for="login-username">Username:&nbsp;</label>
+            <input id="login-username" name="username" class="login-signup-input input-color" type="text" autocomplete="username">
             <br>
-            <label class="login-label" for="login-password">Password:&nbsp;</label>
-            <input id="login-password" name="password" class="login-input input-color" type="password" autocomplete="current-password">
+            <label class="login-signup-label" for="login-password">Password:&nbsp;</label>
+            <input id="login-password" name="password" class="login-signup-input input-color" type="password" autocomplete="current-password">
         </div>
         <button class="login-btn input-color" id="enter-btn" type="submit">Enter</button>
         <p id="login-message" role="status" aria-live="polite"></p>
         <br>
-        <button class="input-color" id="login-signup-btn" onclick="window.location.href='signup.html'">First time here? Sign Up</button>
+        <button class="input-color" id="login-signup-btn" type="button" onclick="window.location.href='signup.html'">First time here? Sign Up</button>
     </form>
 </body>
 </html>
