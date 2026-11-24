@@ -394,6 +394,8 @@ body {
     font-size: 15px;
     font-weight: bold;
     cursor: pointer;
+    display: inline-block;
+    text-decoration: none;
 }
 .review-bid:hover,
 .review-bid:focus-visible,
@@ -438,6 +440,7 @@ body {
         grid-template-columns: 1fr;
         gap: 18px;
     }
+    .review-bid,
     .submit-bid {
         align-self: flex-start;
     }

@@ -385,4 +385,149 @@ loadRfqPipeline().catch((error) => {
     if (pipeline) {
         pipeline.textContent = "Unable to load the RFQ form. Please try again later.";
     }
+
+       
+
 });
+
+ // ========================================
+    // REVIEW RFQ PAGE
+    // ========================================
+
+    // Read the information passed in the URL.
+    const reviewUrlParams = new URLSearchParams(window.location.search);
+
+    // Get the ID of the selected RFQ.
+    const selectedRfqId = reviewUrlParams.get("id");
+
+    // Display the selected RFQ ID in the console.
+    console.log("Selected RFQ ID:", selectedRfqId);
+
+
+// ========================================
+// DISPLAY SELECTED RFQ
+// ========================================
+
+function displayReviewRfq(rfq) {
+
+    // Find the RFQ title on the Review page.
+    const titleElement = document.getElementById("review-rfq-title");
+
+    // Only run this function on the Review RFQ page.
+    if (!titleElement || !rfq) {
+        return;
+    }
+
+    // Display the selected RFQ information.
+    titleElement.textContent = rfq.title;
+
+    document.getElementById("review-rfq-description").textContent =
+        rfq.description;
+
+    document.getElementById("review-rfq-agency").textContent =
+        rfq.agency;
+
+    document.getElementById("review-rfq-subtier").textContent =
+        rfq.subtier;
+
+    document.getElementById("review-rfq-office").textContent =
+        rfq.office;
+
+    document.getElementById("review-rfq-response-date").textContent =
+        rfq.responseDate;
+
+    document.getElementById("review-rfq-notice-type").textContent =
+        rfq.noticeType;
+
+    document.getElementById("review-rfq-updated-date").textContent =
+        rfq.updatedDate;
+
+    document.getElementById("review-rfq-published-date").textContent =
+        rfq.publishedDate;
+}
+
+function getSelectedReviewRfq(rfqId, rfqList) {
+
+    // Search the RFQ list for the matching ID.
+    const selectedRfq = rfqList.find((rfq) => {
+        return String(rfq.id) === String(rfqId);
+    });
+
+    // Return the matching RFQ.
+    return selectedRfq;
+}
+
+
+// ========================================
+// LOAD SELECTED RFQ ON REVIEW PAGE
+// ========================================
+
+function loadSelectedReviewRfq(rfqList) {
+
+    // Check whether we are on the Review RFQ page.
+    const reviewTitle = document.getElementById("review-rfq-title");
+
+    if (!reviewTitle) {
+        return;
+    }
+
+    // Get the RFQ ID from the URL.
+    const urlParams = new URLSearchParams(window.location.search);
+    const rfqId = urlParams.get("id");
+
+    // Make sure an RFQ ID was provided.
+    if (!rfqId) {
+        console.log("No RFQ ID was provided.");
+        return;
+    }
+
+    // Find the RFQ matching the selected ID.
+    const selectedRfq = getSelectedReviewRfq(rfqId, rfqList);
+
+    // Display the selected RFQ.
+    if (selectedRfq) {
+        displayReviewRfq(selectedRfq);
+    } else {
+        console.log("RFQ not found:", rfqId);
+    }
+}
+
+
+// ========================================
+// TEMPORARY RFQ DATA FOR TESTING
+// ========================================
+
+const testReviewRfqs = [
+    {
+        id: "marine-engine",
+        title: "Marine Engine Replacement Parts",
+        description: "Supply replacement engine components.",
+        agency: "Department of the Navy",
+        subtier: "Naval Sea Systems Command",
+        office: "Fleet Readiness Center",
+        responseDate: "December 18, 2026",
+        noticeType: "Solicitation",
+        updatedDate: "November 3, 2026",
+        publishedDate: "October 28, 2026"
+    },
+    {
+        id: "shipping-services",
+        title: "Shipping Services",
+        description: "Transport equipment from Detroit to Chicago.",
+        agency: "Department of Transportation",
+        subtier: "Federal Highway Administration",
+        office: "Transportation Services",
+        responseDate: "December 20, 2026",
+        noticeType: "Solicitation",
+        updatedDate: "November 15, 2026",
+        publishedDate: "November 10, 2026"
+    }
+];
+
+// Run the test only on the Review RFQ page.
+if (document.getElementById("review-rfq-title")) {
+    loadSelectedReviewRfq(testReviewRfqs);
+}
+
+
+
