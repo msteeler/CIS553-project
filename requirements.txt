@@ -1,0 +1,8 @@
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+SQLAlchemy>=2.0,<2.1
+python-multipart>=0.0.18,<1
+pdfplumber>=0.11,<0.12
+openai>=2.24,<3
+jsonschema>=4.23,<5
+python-dotenv>=1.0,<2
