@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<head>
+	<title>ShipQuote Dashboard</title>
+	<meta name="description" content="Review and respond to contracting opportunities."/>
+	<meta charset="utf-8"/>
+	<meta name="author" content="CIS 553 Group 1">
+	<meta name="viewport" content="width=device-width, initial-scale=1"/>
+	<link rel="stylesheet" href="style.css" type="text/css"/>
+	<link rel="stylesheet" href="header.css" type="text/css"/>
+	<script type="text/javascript" src="main.js" defer></script>
+</head>
+<body class="dashboard-page">
+	<div data-site-header></div>
+
+	<main class="dashboard-content">
+		<section class="rfq-panel" aria-labelledby="rfq-heading">
+			<div class="rfq-panel-heading">
+				<h1 id="rfq-heading">RFQ's</h1>
+				<span class="rfq-count">2 opportunities</span>
+			</div>
+
+			<div class="rfq-list" aria-label="Request for quotation opportunities" class="input-color">
+				<article class="rfq-card">
+					<div class="rfq-details">
+						<h2 class="rfq-title">Marine Engine Replacement Parts</h2>
+						<div class="rfq-columns">
+							<div class="rfq-description">
+								<span class="rfq-label">Description</span>
+								<p>Supply replacement engine components and provide technical documentation for scheduled fleet maintenance.</p>
+								<dl class="rfq-agency">
+									<div><dt class="rfq-label">Agency</dt><dd>Department of the Navy</dd></div>
+									<div><dt class="rfq-label">Subtier</dt><dd>Naval Sea Systems Command</dd></div>
+									<div><dt class="rfq-label">Office</dt><dd>Fleet Readiness Center</dd></div>
+								</dl>
+							</div>
+							<dl class="rfq-dates">
+								<div><dt class="rfq-label">Response date</dt><dd>December 18, 2026</dd></div>
+								<div><dt class="rfq-label">Notice type</dt><dd>Combined Synopsis/Solicitation</dd></div>
+								<div><dt class="rfq-label">Updated date</dt><dd>November 3, 2026</dd></div>
+								<div><dt class="rfq-label">Published date</dt><dd>October 28, 2026</dd></div>
+							</dl>
+						</div>
+					</div>
+					<!-- a  allows naviagation to review page. -->
+					<a href="ReviewRfqQuote.html?=marine-engine" class="review-bid">Review Bid</a>
+					<button class="submit-bid" type="button">Submit Bid</button>
+				</article>
+			</div>
+		</section>
+	</main>
+</body>
+</html>

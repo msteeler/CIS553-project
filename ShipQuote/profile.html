@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<title>ShipQuote Profile</title>
+	<meta name="description" content="Review your RFQ submissions and their statuses."/>
+	<meta charset="utf-8"/>
+	<meta name="author" content="CIS 553 Group 1">
+	<meta name="viewport" content="width=device-width, initial-scale=1"/>
+	<link rel="stylesheet" href="style.css" type="text/css"/>
+	<link rel="stylesheet" href="header.css" type="text/css"/>
+	<script type="text/javascript" src="main.js" defer></script>
+</head>
+<body class="profile-page">
+	<div data-site-header></div>
+	<main class="profile-content">
+		<h1 class="profile-greeting" data-profile-greeting>Hello!</h1>
+		<h4>*TODO This is currently only configured for analysts (not contractors or companies).</h4>
+
+		<section class="profile-rfqs" aria-labelledby="profile-rfqs-heading">
+			<div class="profile-rfqs-heading">
+				<h2 id="profile-rfqs-heading">Your RFQ's</h2>
+				<button class="create-rfq-btn" id="create-rfq-button" type="button">
+					<img src="../ShipQuote-assets/plus-button.png" alt="" aria-hidden="true">
+					<span>Create new RFQ</span>
+				</button>
+			</div>
+			<div class="profile-rfq-list" data-profile-rfq-list>
+				<p class="profile-rfq-empty" data-profile-rfq-empty>No in-progress RFQs yet.</p>
+			</div>
+		</section>
+	</main>
+</body>
+</html>

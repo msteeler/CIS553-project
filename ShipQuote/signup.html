@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ShipQuote - Sign Up</title>
     <link rel="stylesheet" href="signupstyle.css"> <!-- link html page to the style css file which has the appearance and layout styles -->
+    <script src="main.js" defer></script>
 </head>
 <body>
 
@@ -16,6 +17,9 @@
     <h2>Create Your Account</h2> <!-- sub heading for the sign up section -->
 
     <form id="signupForm"> <!-- the form that holds the page and inputs for signup form -->
+
+        <label for="username">Username:</label>
+        <input type="text" id="username" name="username" autocomplete="username" required>
 
         <label for="fullName">Full Name:</label> <!-- describe the input field -->
         <input type="text" id="fullName" name="fullName" required> <!-- accepts and users name the required portion prevents submission when empty -->
@@ -40,10 +44,8 @@
         <button type="submit">Create Account</button> <!-- Submits the form -->
 
     </form>
+    <p id="signup-message" role="status" aria-live="polite"></p>
     </div> <!-- end of signup container -->
-
-     <!-- JavaScript for form validation -->
-    <script src="signup.js"></script>
 
 </body>
 </html>

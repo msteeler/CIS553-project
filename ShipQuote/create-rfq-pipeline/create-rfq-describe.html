@@ -1,0 +1,18 @@
+<section class="rfq-module" aria-labelledby="rfq-describe-heading">
+	<h2 id="rfq-describe-heading">Describe your RFQ</h2>
+	<form id="rfq-describe-form">
+		<label for="rfq-title">RFQ Title</label>
+		<input id="rfq-title" class="rfq-describe-textinput" name="title" type="text" required maxlength="120">
+
+		<label for="rfq-description">Description</label>
+		<textarea id="rfq-description" class="rfq-describe-textinput" name="description" rows="6" required></textarea>
+
+		<input id="rfq-pdf-files" name="documents" type="file" accept=".pdf,application/pdf" multiple hidden>
+	</form>
+	<div class="rfq-form-actions">
+		<button class="rfq-upload-btn" id="rfq-upload-btn" type="button">Upload PDF</button>
+		<button class="rfq-send-btn" type="submit" form="rfq-describe-form">Send</button>
+	</div>
+	<p class="rfq-upload-files" data-rfq-upload-files aria-live="polite"></p>
+	<p class="rfq-form-message" data-rfq-form-message role="status" aria-live="polite"></p>
+</section>
