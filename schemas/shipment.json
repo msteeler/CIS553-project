@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "required": ["origin", "destination", "cargo", "weight", "dimensions", "pickup_window", "delivery_window", "transportation", "special_requirements"],
+  "additionalProperties": false,
+  "properties": {
+    "origin": {"type": "string", "pattern": "\\S"},
+    "destination": {"type": "string", "pattern": "\\S"},
+    "cargo": {"type": "string", "pattern": "\\S"},
+    "transportation": {"enum": ["FTL", "LTL"]},
+    "weight": {
+      "type": "object", "required": ["amount", "unit"], "additionalProperties": false,
+      "properties": {"amount": {"type": "string"}, "unit": {"enum": ["lb", "kg"]}}
+    },
+    "dimensions": {
+      "type": "object", "required": ["values", "unit", "axis_order"], "additionalProperties": false,
+      "properties": {
+        "values": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string"}},
+        "unit": {"enum": ["in", "ft", "cm", "m"]},
+        "axis_order": {"const": "length_width_height"}
+      }
+    },
+    "pickup_window": {"$ref": "#/$defs/date_window"},
+    "delivery_window": {"$ref": "#/$defs/date_window"},
+    "special_requirements": {"type": "array", "items": {"type": "string", "pattern": "\\S"}, "uniqueItems": true}
+  },
+  "$defs": {
+    "date_window": {
+      "type": "object", "required": ["start", "end"], "additionalProperties": false,
+      "properties": {"start": {"type": ["string", "null"]}, "end": {"type": ["string", "null"]}}
+    }
+  }
+}
