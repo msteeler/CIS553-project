@@ -1,12 +1,12 @@
 """Load and validate the editable prototype pricing assumptions."""
 
 import argparse
+import copy
 from decimal import Decimal, InvalidOperation
 import json
 from pathlib import Path
 
 
-DEFAULT_SETTINGS = Path(__file__).resolve().parent / "pricing_settings.json"
 NUMERIC_FIELDS = {
     # True requires a positive value; False allows zero.
     "truck_mpg": True,
@@ -17,7 +17,7 @@ NUMERIC_FIELDS = {
 }
 
 
-def load_pricing_settings(settings_path=DEFAULT_SETTINGS):
+def load_pricing_settings(settings_path):
     """Return settings with decimal strings and explicit assumption metadata.
 
     Monetary calculations should convert the numeric fields to Decimal.
@@ -27,6 +27,12 @@ def load_pricing_settings(settings_path=DEFAULT_SETTINGS):
         data = json.loads(Path(settings_path).read_text(encoding="utf-8"))
     except (OSError, UnicodeError, ValueError):
         raise ValueError("Cannot read valid pricing settings JSON: " + str(settings_path)) from None
+    return validate_pricing_settings(data)
+
+
+def validate_pricing_settings(data):
+    """Validate an embedded snapshot using the same rules as the settings file."""
+    data = copy.deepcopy(data)
     if not isinstance(data, dict):
         raise ValueError("Pricing settings must be a JSON object.")
     expected = set(NUMERIC_FIELDS) | {"status", "company_verified", "currency", "source"}
@@ -68,7 +74,7 @@ def load_pricing_settings(settings_path=DEFAULT_SETTINGS):
 def main():
     """Display validated settings without changing the file or calling an API."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--settings", type=Path, default=DEFAULT_SETTINGS)
+    parser.add_argument("--settings", type=Path, required=True)
     args = parser.parse_args()
     try:
         settings = load_pricing_settings(args.settings)

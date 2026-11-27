@@ -11,11 +11,11 @@ from zoneinfo import ZoneInfo
 if __package__:
     from .collect_route import ENDPOINT, build_request, coordinates
     from .read_diesel import DEFAULT_SNAPSHOT, REGIONS, get_diesel_price
-    from .read_pricing_settings import DEFAULT_SETTINGS, load_pricing_settings
+    from .read_pricing_settings import load_pricing_settings
 else:
     from collect_route import ENDPOINT, build_request, coordinates
     from read_diesel import DEFAULT_SNAPSHOT, REGIONS, get_diesel_price
-    from read_pricing_settings import DEFAULT_SETTINGS, load_pricing_settings
+    from read_pricing_settings import load_pricing_settings
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -147,7 +147,7 @@ def list_remaining_inputs(miles_by_leg):
 
 
 def prepare_pricing_inputs(
-    region, route_paths=(), *, settings_path=DEFAULT_SETTINGS,
+    region, route_paths=(), *, settings_path,
     diesel_path=DEFAULT_SNAPSHOT, max_age_days=14, now=None,
 ):
     """Load settings and snapshots, then assemble the pricing-reference handoff."""
@@ -195,7 +195,7 @@ def main():
         "--route", type=Path, action="append", default=[],
         help="Saved ORS route JSON; repeat for separate legs",
     )
-    parser.add_argument("--settings", type=Path, default=DEFAULT_SETTINGS)
+    parser.add_argument("--settings", type=Path, required=True)
     parser.add_argument("--diesel-snapshot", type=Path, default=DEFAULT_SNAPSHOT)
     parser.add_argument("--max-age-days", type=int, default=14)
     parser.add_argument(

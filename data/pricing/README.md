@@ -1,85 +1,47 @@
 # Pricing inputs
 
-Prepare pricing references for the prototype estimator: EIA diesel prices,
-ORS truck-route estimates and editable assumptions, with source IDs, dates and units.
-Shipment-specific checks and quotation calculation belong to the RFQ/estimation workflow.
-
-**Pending integration:** Actual shipment details are required to prepare a quotation.
-Connect reviewed locations, dates, cargo weight/dimensions, truck availability and
-applicable fees from the RFQ/dispatch workflow to these pricing inputs.
+The web budget uses saved EIA diesel prices, ORS road miles and contractor-entered
+MPG, non-fuel cost/mile, markup and extra costs. Calculations are private to the vendor. Blank costs stay
+unknown; shared LTL tariffs and equipment availability need carrier/customer data.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `update_diesel.py` | Download the latest available weekly U.S./Midwest diesel prices |
-| `read_diesel.py` | Read a saved price and check freshness (14 days by default) |
-| `collect_route.py` | Request a truck route using supplied locations and vehicle details |
-| `pricing_settings.json` | Editable assumptions: MPG, operating cost, payload, markup and LTL minimum |
-| `read_pricing_settings.py` | Check and display those settings |
-| `prepare_pricing_inputs.py` | Combine saved references and list missing shipment inputs |
-| `live/` | Local requests and downloaded results; ignored by Git |
+| `update_diesel.py`, `read_diesel.py` | Collect/read EIA diesel prices and check freshness |
+| `route_addresses.py` | Web address lookup, candidate selection and road mileage |
+| `read_pricing_settings.py` | Validate explicitly supplied settings for the optional CLI |
+| `collect_route.py` | ORS route collector; CLI supports supplied truck restrictions |
+| `prepare_pricing_inputs.py` | Combine saved references for the CLI estimator |
+| `estimate_request.example.json` | Dispatch-input template for the CLI estimator |
+| `live/` | Local downloaded data and estimates; ignored by Git |
 
-## Setup and commands
+## Commands
 
-Use the project virtual environment. Install dependencies with
-`python -m pip install -r requirements-extraction.txt`.
-Add `EIA_API_KEY` and `ORS_API_KEY` to your local `.env`; keep keys out of Git.
-Get keys from [EIA](https://www.eia.gov/opendata/register.php) and [HeiGIT/ORS](https://api.heigit.org/). Run from the repository root:
+Install the root `requirements.txt`. Configure your own `EIA_API_KEY` and, for route
+collection, `ORS_API_KEY` in `.env`. Run from the repository root:
 
 ```bash
 python data/pricing/update_diesel.py
-python data/pricing/read_diesel.py --region MIDWEST_PADD2
-python data/pricing/read_pricing_settings.py
-python data/pricing/prepare_pricing_inputs.py --region MIDWEST_PADD2
+python data/pricing/read_diesel.py --region US
+python data/pricing/read_pricing_settings.py --settings /path/to/company-settings.json
+python data/pricing/prepare_pricing_inputs.py --region US --settings /path/to/company-settings.json
+python data/pricing/collect_route.py --help
 ```
 
-Use `--region US` for the national diesel price. Downloads go to `live/diesel.json`
-and dated copies to `live/snapshots/`. Scripts run only when invoked.
-Combined records go to `live/prepared/`. To include routes, add
-`--route path/to/empty-route.json --route path/to/loaded-route.json` to the prepare command.
-Preparation makes no API requests. Invalid/stale data and disconnected empty/loaded
-legs are rejected; missing distances remain null. `needs_route_inputs` means no loaded
-route was supplied; `needs_review` preserves the remaining shipment/fee checks.
+In the web app, addresses are prefilled from the confirmed RFQ. Address lookup
+returns up to five U.S. address/venue matches; the vendor chooses the correct ones.
+Truck start → pickup → delivery, plus an optional return, are priced from a saved
+ORS route. No match or provider failure leaves distance unavailable, with no
+straight-line substitute. Generic HGV routing does not validate actual vehicle
+dimensions, load, permits, live traffic or toll costs. The CLI additionally accepts
+truck measurements; its dry-run option makes no API request.
 
-## Route request
+Web placeholders (6 MPG, $1.50/mile, 20% markup) come from the
+[team pricing document](../../docs/ShipQuote_RFQ_Inputs_and_LTL_Pricing_Updated.pdf).
+They are examples, not applied defaults. Each estimate saves the entered values,
+fuel observation and route snapshot. There is no shared pricing-settings file.
 
-Create `data/pricing/live/route_request.json` using these fields. Replace every
-`null` with verified inputs; set `hazardous_goods` to `[]` for non-hazardous freight.
-
-```json
-{
-  "input_basis": "shipment_supplied",
-  "leg_type": "loaded",
-  "origin": {"lat": null, "lng": null},
-  "destination": {"lat": null, "lng": null},
-  "hazardous_goods": null,
-  "vehicle": {
-    "current_weight_kg": null, "weight_per_axle_kg": null,
-    "height_cm": null, "width_cm": null, "length_cm": null
-  }
-}
-```
-
-Weights are positive integers in kg, including the truck and load; dimensions
-are in cm for the full vehicle combination. Collect `empty`, `loaded` and any
-required `additional` legs separately. Addresses must first be converted to
-verified coordinates; geocoding is not connected.
-
-```bash
-python data/pricing/collect_route.py data/pricing/live/route_request.json --dry-run
-python data/pricing/collect_route.py data/pricing/live/route_request.json
-```
-
-The preview makes no API request. Results are saved separately under `live/routes/`
-and require review. Duration excludes live traffic; toll prices are not collected.
-The collector currently supports non-hazardous freight only.
-
-## Prototype settings
-
-Defaults: **6 MPG, $1.50/mile excluding fuel, 40,000 lb usable payload, 20% markup
-on cost and a $150 shared-LTL minimum before markup**. These come from page 4 of
-[the team's pricing document](../../docs/ShipQuote_RFQ_Inputs_and_LTL_Pricing_Updated.pdf).
-They are editable assumptions, not verified company costs or truck specifications.
-Diesel and distances come from the APIs. Shipment details, equipment availability
-and applicable extra fees still need to be supplied; unknown fees are not zero.
+The web budget calculates fuel + operating costs + known fees, then applies markup.
+The stricter CLI estimate also validates supplied route/dispatch inputs. Neither
+calculation verifies equipment suitability or guarantees a carrier's offered price.

@@ -1,0 +1,21 @@
+{
+  "requirements_revision": null,
+  "pricing_record_id": null,
+  "reviewer": "",
+  "pickup": {"location": null, "lat": null, "lng": null},
+  "delivery": {"location": null, "lat": null, "lng": null},
+  "truck_at_pickup": null,
+  "additional_legs_required": null,
+  "eligibility": {
+    "route_and_dates": false,
+    "weight_and_space": false,
+    "cargo_and_equipment": false,
+    "non_hazardous": false
+  },
+  "route_warnings_reviewed": false,
+  "trip_fees_usd": null,
+  "shipment_fees_usd": null,
+  "fee_notes": "",
+  "dispatch_notes": "",
+  "prototype_pricing_accepted": false
+}
