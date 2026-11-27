@@ -1,4 +1,4 @@
-"""Read RFQ PDFs, extract facts, check evidence, or summarize saved facts."""
+"""Read, analyze, review and confirm an RFQ, then estimate an FTL quotation."""
 
 import argparse
 import json
@@ -9,16 +9,29 @@ from rfq.readers import read_pdf
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["prepare", "extract", "check", "summarize"], help="Read, extract, check evidence, or summarize")
-    parser.add_argument("source", type=Path, help="PDF file, or extraction JSON for check/summarize")
+    parser.add_argument("command", choices=["prepare", "extract", "check", "summarize", "review-start", "review-save", "confirm-start", "confirm-save", "estimate"])
+    parser.add_argument("source", type=Path, help="Source PDF, saved JSON result, or review/confirmation draft")
     parser.add_argument("--output", type=Path, help="New output file to create")
     parser.add_argument("--no-ocr", action="store_true", help="Extract existing PDF text only")
     parser.add_argument("--dry-run", action="store_true", help="Preview extraction chunks without API requests")
+    parser.add_argument("--summary", type=Path, help="Summary of reviewed facts for confirm-start")
+    parser.add_argument("--rfq-id", help="RFQ identifier for confirm-start")
+    parser.add_argument("--scope", help="Exact shipment scope from reviewed facts for confirm-start")
+    parser.add_argument("--pricing", type=Path, help="Prepared pricing references for estimate")
+    parser.add_argument("--dispatch", type=Path, help="Completed estimate request for estimate")
     args = parser.parse_args()
     if args.dry_run and args.command != "extract":
         parser.error("--dry-run is available with extract only")
-    if args.no_ocr and args.command in {"check", "summarize"}:
+    if args.no_ocr and args.command not in {"prepare", "extract"}:
         parser.error("--no-ocr applies to PDF reading commands only")
+    if args.command == "confirm-start" and not all([args.summary, args.rfq_id, args.scope]):
+        parser.error("confirm-start requires --summary, --rfq-id and --scope")
+    if args.command == "estimate" and not all([args.pricing, args.dispatch]):
+        parser.error("estimate requires --pricing and --dispatch")
+    if args.command != "confirm-start" and any([args.summary, args.rfq_id, args.scope]):
+        parser.error("--summary, --rfq-id and --scope apply to confirm-start only")
+    if args.command != "estimate" and any([args.pricing, args.dispatch]):
+        parser.error("--pricing and --dispatch apply to estimate only")
 
     root = Path(__file__).resolve().parent
     folder, extension = ("facts", ".json") if args.command == "extract" else ("reading", ".txt")
@@ -26,6 +39,11 @@ def main():
         folder, extension = "summaries", ".json"
     if args.command == "check":
         folder, extension = "checks", ".json"
+    if args.command in {"review-start", "review-save"}:
+        folder, extension = ("reviews" if args.command == "review-start" else "reviewed"), ".json"
+    if args.command in {"confirm-start", "confirm-save", "estimate"}:
+        folder = {"confirm-start": "confirmation_drafts", "confirm-save": "confirmed", "estimate": "estimates"}[args.command]
+        extension = ".json"
     if args.dry_run:
         folder = "plans"
     output = args.output or root / "data/extraction" / folder / (args.source.stem + extension)
@@ -33,6 +51,55 @@ def main():
     try:
         if output.exists():
             raise FileExistsError("Output already exists; choose a different --output path.")
+        if args.command in {"confirm-start", "confirm-save", "estimate"}:
+            from rfq.confirmation import read_record, save_confirmation, start_confirmation
+
+            if output.suffix.lower() != ".json":
+                raise ValueError("Use a new .json output path.")
+            if args.command == "confirm-start":
+                result = start_confirmation(args.source, args.summary, output, args.rfq_id, args.scope)
+            elif args.command == "confirm-save":
+                result = save_confirmation(args.source)
+            else:
+                from rfq.estimation import estimate_quotation
+
+                confirmed, confirmed_hash = read_record(args.source)
+                pricing, pricing_hash = read_record(args.pricing)
+                dispatch, dispatch_hash = read_record(args.dispatch)
+                result = estimate_quotation(confirmed, pricing, dispatch)
+                result["input_sha256"] = {"confirmed": confirmed_hash, "pricing": pricing_hash, "dispatch": dispatch_hash}
+            output.parent.mkdir(parents=True, exist_ok=True)
+            with output.open("x", encoding="utf-8") as handle:
+                json.dump(result, handle, indent=2, ensure_ascii=False)
+                handle.write("\n")
+            print("Saved:", output)
+            print("Status:", result["status"])
+            if args.command == "confirm-start":
+                print("Check the original PDF, complete requirements/provenance and review every summary claim.")
+                print("Fields without a selected value:", ", ".join(key for key, entry in result["requirements"].items() if entry["value"] is None) or "none")
+            elif args.command == "confirm-save":
+                print("Requirements revision:", result["requirements_revision"])
+            else:
+                print("Prototype FTL estimate: USD", result["breakdown_usd"]["total"])
+                print("Breakdown (USD):", json.dumps(result["breakdown_usd"]))
+            return
+        if args.command in {"review-start", "review-save"}:
+            from rfq.review import save_review, start_review
+
+            if output.suffix.lower() != ".json":
+                raise ValueError("Use a .json --output path for review files.")
+            result = start_review(args.source, output) if args.command == "review-start" else save_review(args.source)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            with output.open("x", encoding="utf-8") as handle:
+                json.dump(result, handle, indent=2, ensure_ascii=False)
+                handle.write("\n")
+            print("Saved:", output)
+            if args.command == "review-start":
+                print("Edit reviewer, issue notes and each decision while checking the original PDF.")
+                print("All decisions are pending; no facts have been accepted automatically.")
+            else:
+                print("Status: reviewed. Decisions and reviewer identity are recorded; any new summary still needs review.")
+            return
         if args.command == "check":
             from rfq.checks import check_evidence
 
@@ -62,9 +129,11 @@ def main():
             text_path = output.with_suffix(".txt")
             if text_path.exists():
                 raise FileExistsError("Text summary already exists; choose another --output path.")
-            extraction = json.loads(args.source.read_text(encoding="utf-8"))
+            from rfq.confirmation import read_record
+
+            extraction, facts_hash = read_record(args.source)
             result = {"source": extraction.get("source"), "source_facts_file": args.source.name,
-                      **summarize_facts(extraction, response_path)}
+                      "source_facts_sha256": facts_hash, **summarize_facts(extraction, response_path)}
             with output.open("x", encoding="utf-8") as handle:
                 json.dump(result, handle, indent=2, ensure_ascii=False)
                 handle.write("\n")
