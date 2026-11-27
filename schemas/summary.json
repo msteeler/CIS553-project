@@ -22,17 +22,10 @@
         ],
         "additionalProperties": false
       }
-    },
-    "unresolved_issues": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
     }
   },
   "required": [
-    "claims",
-    "unresolved_issues"
+    "claims"
   ],
   "additionalProperties": false
 }

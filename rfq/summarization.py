@@ -8,13 +8,23 @@ from dotenv import load_dotenv
 from jsonschema import ValidationError, validate
 from openai import AuthenticationError, OpenAI
 
+from .checks import check_evidence
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_SUMMARY_INPUT_CHARS = 64000
 
 
+def summary_payload(facts, issues, review_context):
+    """Send fact values/conditions once; retain full excerpts in the saved facts."""
+    linked = [{**{key: value for key, value in fact.items() if key not in {'evidence', 'chunk_id'}},
+               'source_locations': [{'chunk_id': fact.get('chunk_id'), 'segment_id': item['segment_id']}
+                                    for item in fact['evidence']]} for fact in facts]
+    return json.dumps({'facts': linked, 'issues': issues, 'review_context': review_context}, ensure_ascii=False, separators=(',', ':'))
+
+
 def summarize_facts(extraction, response_path):
-    if extraction.get("status") != "needs_review":
+    if extraction.get("status") not in {"needs_review", "reviewed", "human_reviewed", "machine_checked"}:
         raise ValueError("Summarize a completed extraction, not a preview or incomplete result.")
     chunks = extraction.get("chunks", [])
     if not chunks or any(chunk.get("status") != "completed" for chunk in chunks):
@@ -27,15 +37,23 @@ def summarize_facts(extraction, response_path):
                         for fact in source_facts], "issues": extraction.get("issues", [])}, extraction_schema)
     facts = []
     issues = list(extraction.get("issues", []))
+    checks = check_evidence(extraction)
+    if checks["errors"]:
+        raise ValueError("Resolve extraction errors before summarizing: " + "; ".join(checks["errors"]))
     for index, fact in enumerate(source_facts, start=1):
-        if fact["status"] == "found" and fact["value"] is not None and fact["evidence"]:
+        evidence_errors = checks["fact_checks"][index - 1]["errors"]
+        if fact["status"] == "found" and fact["value"] is not None and fact["evidence"] and not evidence_errors:
             facts.append({**fact, "id": "fact-" + str(index)})
         else:
             issues.append(fact["scope"] + " / " + fact["field"] + " in " + fact.get("chunk_id", "extraction")
-                          + ": " + fact["status"] + "; not used as a supported summary fact.")
+                          + ": " + ("; ".join(evidence_errors) if evidence_errors else fact["status"])
+                          + "; not used as a supported summary fact.")
     if not facts:
         raise ValueError("No found facts with values and evidence are available to summarize.")
-    payload = json.dumps({"facts": facts, "issues": issues}, ensure_ascii=False)
+    issues = list(dict.fromkeys(issues))
+    review = extraction.get("review", extraction.get("human_review", {}))
+    review_context = {"reviewer": review.get("reviewer"), "notes": review.get("issue_notes", "")}
+    payload = summary_payload(facts, issues, review_context)
     if len(payload) > MAX_SUMMARY_INPUT_CHARS:
         raise ValueError("Summary input exceeds 64,000 characters. No facts were truncated; summarizing in sections is a later milestone.")
 
@@ -50,7 +68,7 @@ def summarize_facts(extraction, response_path):
     schema = json.loads((ROOT / "schemas/summary.json").read_text(encoding="utf-8"))
     response_path.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with OpenAI(max_retries=0, timeout=60) as client:
+        with OpenAI(max_retries=2, timeout=60) as client:
             response = client.responses.create(
                 model=model,
                 instructions=prompt,
@@ -81,7 +99,8 @@ def summarize_facts(extraction, response_path):
         "response_id": response.id,
         "facts": facts,
         "claims": value["claims"],
-        "unresolved_issues": list(dict.fromkeys(issues + value["unresolved_issues"])),
+        "review_context": review_context,
+        "unresolved_issues": issues,
     }
 
 
