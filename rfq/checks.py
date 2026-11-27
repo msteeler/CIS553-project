@@ -1,7 +1,9 @@
 """Check evidence against saved source text without calling an LLM."""
 
+import re
 
 def normalize_whitespace(text):
+    text = re.sub(r'(?<=\w)-[ \t]*\n[ \t]*(?=\w)', '-', text)
     return " ".join(text.split())
 
 
@@ -15,7 +17,7 @@ def check_evidence(extraction):
 
     report = {"status": "needs_review", "quotes_checked": 0, "quotes_matched": 0,
               "errors": [], "fact_checks": [], "source_issues": extraction.get("issues", [])}
-    if extraction.get("status") != "needs_review":
+    if extraction.get("status") not in {"needs_review", "reviewed", "human_reviewed", "machine_checked"}:
         report["errors"].append("Extraction is not complete; inspect its chunk statuses.")
     if not extraction["facts"]:
         report["errors"].append("No extracted facts are available to check.")

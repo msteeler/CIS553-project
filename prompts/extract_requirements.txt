@@ -7,7 +7,8 @@ Scope identifies a source-named shipment, line, route or cargo item; use shipmen
 when only one shipment is described, and package for package-wide conditions.
 Do not give distinct routes or items the same scope. Preserve their relationships.
 Use these field names where applicable: origin, destination, cargo, quantity,
-weight, dimensions, pickup_window, delivery_window, transportation, equipment,
+weight, dimensions, pickup_window, delivery_window, pickup_rule, delivery_rule,
+pickup_schedule, transportation, equipment,
 temperature, hazmat, handling, responsibility, quotation_deadline,
 performance_period, other_requirement. Extract all relevant requirements, not just
 these examples, including conditional obligations and exceptions.
@@ -27,6 +28,12 @@ Normalize unit names; do not convert values. Keep approximation in conditions.
 Date windows are {start: ISO date or null, end: ISO date or null}. Do not invent
 years. Keep pickup, delivery and quote deadlines separate. A broad performance
 period is a text fact, not an invented pickup/delivery window.
+Use pickup_rule or delivery_rule for recurring weekdays, relative deadlines and
+receiving hours, preserving their wording as text. Never label an empty date
+window as found when the source supplies a rule instead of a calendar date.
+Preserve explicitly listed shipment dates as pickup_schedule text with exact
+date-row evidence. Keep each route and contract period separate; a schedule is
+not one broad date window. Do not shift historical dates to the current year.
 Other values are strings. Keep facility names and postal codes; do not invent
 street addresses. Preserve transport alternatives, transfer restrictions, cargo
 compatibility, equipment, permits, loading/unloading responsibility and exceptions.
