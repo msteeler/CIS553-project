@@ -9,6 +9,7 @@ from jsonschema import ValidationError, validate
 from openai import AuthenticationError, OpenAI
 
 from .chunking import chunk_payload, make_chunks
+from .errors import failure_details
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,14 +73,15 @@ def extract_facts(pages, response_path, dry_run=False):
     schema = json.loads((ROOT / "schemas/extraction.json").read_text(encoding="utf-8"))
     response_path.parent.mkdir(parents=True, exist_ok=True)
     result.update(status="needs_review", model=model)
-    with OpenAI(max_retries=0, timeout=60) as client:
+    with OpenAI(max_retries=2, timeout=60) as client:
         for chunk, path in zip(result["chunks"], response_paths):
             try:
                 value, response = extract_chunk(client, chunk["segments"], model, prompt, schema, path)
             except Exception as error:
-                chunk.update(status="failed", error=str(error))
+                failure = failure_details(error)
+                chunk.update(status="failed", error=failure['message'], failure=failure)
                 result["status"] = "incomplete"
-                result["issues"].append(chunk["id"] + " failed: " + str(error))
+                result["issues"].append(chunk["id"] + " failed: " + failure['message'])
                 break
             chunk.update(status="completed", response_id=response.id, model=response.model)
             result["facts"].extend({"chunk_id": chunk["id"], **fact} for fact in value["facts"])
