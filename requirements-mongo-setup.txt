@@ -1,6 +1,0 @@
-- make account on cloud.mongodb.com
-- sudo apt-get install gnupg curl
-- curl -fsSL https://pgp.mongodb.com/server-9.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-9.gpg --dearmor
-- echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-9.gpg ] https://repo.mongodb.com/apt/ubuntu resolute/mongodb-enterprise/9.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-enterprise-9.0.list deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-9.gpg ] https://repo.mongodb.com/apt/ubuntu resolute/mongodb-enterprise/9.0 multiverse
-- sudo apt-get install -y mongodb-enterprise
-- mongosh mongodb+srv://<username>:<password>@553-cluster.6ceanhu.mongodb.net/ --username <username>
