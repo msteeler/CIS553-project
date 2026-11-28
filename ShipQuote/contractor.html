@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>
+            ShipQuote · Contractor workspace
+        </title>
+        <link rel="stylesheet" href="./dashboard.css">
+        <script type="module" src="./contractor.js">
+        </script>
+    </head>
+    <body class="workspace-page">
+        <header>
+            <a class="brand" href="./contractor.html">
+                ShipQuote
+            </a>
+            <span>
+                Contractor workspace
+            </span>
+            <div class="account">
+                <span id="account">
+                </span>
+                <button id="logout" class="quiet">
+                    Sign out
+                </button>
+            </div>
+        </header>
+        <div class="workspace-layout" id="workspace-layout">
+            <aside id="history-sidebar" class="history-sidebar" aria-labelledby="history-title">
+                <div class="history-heading">
+                    <h2 id="history-title">
+                        RFQs
+                    </h2>
+                    <button id="close-history" class="icon-button sidebar-toggle" aria-label="Toggle sidebar" aria-controls="history-sidebar" aria-expanded="true" title="Toggle sidebar">
+                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2"/>
+                            <path d="M9 4v16"/>
+                        </svg>
+                    </button>
+                </div>
+                <button id="refresh-list" class="secondary">
+                    Refresh
+                </button>
+                <h3>
+                    Available RFQs
+                </h3>
+                <nav id="available-rfqs" class="history-list" aria-label="Available RFQs">
+                </nav>
+                <h3>
+                    My quotations
+                </h3>
+                <nav id="my-quotations" class="history-list" aria-label="My quotations">
+                </nav>
+            </aside>
+            <main class="app-shell">
+                <div class="workspace-tools">
+                    <button id="history-toggle" class="secondary sidebar-toggle" aria-controls="history-sidebar" aria-expanded="false" aria-label="Toggle sidebar" title="Toggle sidebar">
+                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2"/>
+                            <path d="M9 4v16"/>
+                        </svg>
+                    </button>
+                </div>
+                <section class="workspace">
+                    <p id="message" role="status" aria-live="polite">
+                    </p>
+                    <section id="notifications" class="card" aria-live="polite" hidden>
+                    </section>
+                    <section id="empty" class="card upload-start">
+                        <h1>
+                            Choose an RFQ
+                        </h1>
+                        <button id="browse-rfqs">
+                            Browse RFQs
+                        </button>
+                    </section>
+                    <section id="opportunity" hidden>
+                        <h1 id="title">
+                        </h1>
+                        <nav class="tabs" aria-label="Contractor workflow">
+                            <button data-tab="rfq" class="secondary">
+                                RFQ details
+                            </button>
+                            <button data-tab="budget" class="secondary">
+                                Estimate cost
+                            </button>
+                            <button data-tab="offer" class="secondary">
+                                Your quotation
+                            </button>
+                        </nav>
+                        <section id="rfq-panel" class="card">
+                        </section>
+                        <section id="budget-panel" class="card" hidden>
+                        </section>
+                        <section id="offer-panel" class="card" hidden>
+                        </section>
+                    </section>
+                </section>
+            </main>
+        </div>
+    </body>
+</html>

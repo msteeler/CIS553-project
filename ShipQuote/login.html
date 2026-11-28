@@ -1,27 +1,44 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-	<title>ShipQuote</title>
-	<meta name="description" content="Making contracting easy using AI."/>
-	<meta charset="utf-8"/>
-	<meta name="author" content="CIS 553 Group 1">
-	<link rel="stylesheet" href="style.css" type="text/css"/>
-	<script type="text/javascript" src="main.js" defer></script>
-</head>
-<body>
-    <h1 id="login">Login</h1>
-    <form id="login-container" novalidate>
-        <div id="login-fields">
-            <label class="login-label" for="login-username">Username:&nbsp;</label>
-            <input id="login-username" name="username" class="login-input input-color" type="text" autocomplete="username">
-            <br>
-            <label class="login-label" for="login-password">Password:&nbsp;</label>
-            <input id="login-password" name="password" class="login-input input-color" type="password" autocomplete="current-password">
-        </div>
-        <button class="login-btn input-color" id="enter-btn" type="submit">Enter</button>
-        <p id="login-message" role="status" aria-live="polite"></p>
-        <br>
-        <button class="input-color" id="login-signup-btn" onclick="window.location.href='signup.html'">First time here? Sign Up</button>
-    </form>
-</body>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>
+            ShipQuote · Sign in
+        </title>
+        <link rel="stylesheet" href="./dashboard.css">
+        <link rel="stylesheet" href="./auth.css">
+        <script type="module" src="./main.js">
+        </script>
+    </head>
+    <body>
+        <main class="auth">
+            <section class="card">
+                <a class="auth-brand" href="./dashboard.html">
+                    ShipQuote
+                </a>
+                <h1>
+                    Sign in
+                </h1>
+                <form id="login-container">
+                    <label>
+                        Username
+                        <input id="login-username" name="username" autocomplete="username" required maxlength="80">
+                    </label>
+                    <label>
+                        Password
+                        <input id="login-password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+                    </label>
+                    <button id="enter-btn">
+                        Sign in
+                    </button>
+                    <p id="login-message" role="status" aria-live="polite">
+                    </p>
+                    <button id="signup-btn" type="button" class="secondary">
+                        Create account
+                    </button>
+                </form>
+            </section>
+        </main>
+    </body>
 </html>

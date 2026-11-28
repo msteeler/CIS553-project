@@ -1,52 +1,174 @@
-<!DOCTYPE html>
-<head>
-	<title>ShipQuote Dashboard</title>
-	<meta name="description" content="Review and respond to contracting opportunities."/>
-	<meta charset="utf-8"/>
-	<meta name="author" content="CIS 553 Group 1">
-	<meta name="viewport" content="width=device-width, initial-scale=1"/>
-	<link rel="stylesheet" href="style.css" type="text/css"/>
-	<link rel="stylesheet" href="header.css" type="text/css"/>
-	<script type="text/javascript" src="main.js" defer></script>
-</head>
-<body class="dashboard-page">
-	<div data-site-header></div>
-
-	<main class="dashboard-content">
-		<section class="rfq-panel" aria-labelledby="rfq-heading">
-			<div class="rfq-panel-heading">
-				<h1 id="rfq-heading">RFQ's</h1>
-				<span class="rfq-count">2 opportunities</span>
-			</div>
-
-			<div class="rfq-list" aria-label="Request for quotation opportunities" class="input-color">
-				<article class="rfq-card">
-					<div class="rfq-details">
-						<h2 class="rfq-title">Marine Engine Replacement Parts</h2>
-						<div class="rfq-columns">
-							<div class="rfq-description">
-								<span class="rfq-label">Description</span>
-								<p>Supply replacement engine components and provide technical documentation for scheduled fleet maintenance.</p>
-								<dl class="rfq-agency">
-									<div><dt class="rfq-label">Agency</dt><dd>Department of the Navy</dd></div>
-									<div><dt class="rfq-label">Subtier</dt><dd>Naval Sea Systems Command</dd></div>
-									<div><dt class="rfq-label">Office</dt><dd>Fleet Readiness Center</dd></div>
-								</dl>
-							</div>
-							<dl class="rfq-dates">
-								<div><dt class="rfq-label">Response date</dt><dd>December 18, 2026</dd></div>
-								<div><dt class="rfq-label">Notice type</dt><dd>Combined Synopsis/Solicitation</dd></div>
-								<div><dt class="rfq-label">Updated date</dt><dd>November 3, 2026</dd></div>
-								<div><dt class="rfq-label">Published date</dt><dd>October 28, 2026</dd></div>
-							</dl>
-						</div>
-					</div>
-					<!-- a  allows naviagation to review page. -->
-					<a href="ReviewRfqQuote.html?=marine-engine" class="review-bid">Review Bid</a>
-					<button class="submit-bid" type="button">Submit Bid</button>
-				</article>
-			</div>
-		</section>
-	</main>
-</body>
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>
+            ShipQuote · Analyst workspace
+        </title>
+        <link rel="stylesheet" href="./dashboard.css">
+        <script type="module" src="./dashboard.js">
+        </script>
+    </head>
+    <body class="workspace-page">
+        <header>
+            <a class="brand" href="./dashboard.html">
+                ShipQuote
+            </a>
+            <span>
+                Analyst workspace
+            </span>
+            <div class="account">
+                <span id="account">
+                </span>
+                <button id="logout" class="quiet">
+                    Sign out
+                </button>
+            </div>
+        </header>
+        <div class="workspace-layout" id="workspace-layout">
+            <aside id="history-sidebar" class="history-sidebar" aria-labelledby="history-title">
+                <div class="history-heading">
+                    <h2 id="history-title">
+                        RFQ history
+                    </h2>
+                    <button id="close-history" class="icon-button sidebar-toggle" aria-label="Toggle sidebar" aria-controls="history-sidebar" aria-expanded="true" title="Toggle sidebar">
+                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2"/>
+                            <path d="M9 4v16"/>
+                        </svg>
+                    </button>
+                </div>
+                <button id="show-create" class="secondary sidebar-action">
+                    New RFQ
+                </button>
+                <nav id="rfq-list" class="history-list" aria-label="Saved RFQs">
+                </nav>
+            </aside>
+            <main class="app-shell">
+                <div class="workspace-tools">
+                    <button id="history-toggle" class="secondary sidebar-toggle" aria-controls="history-sidebar" aria-expanded="false" aria-label="Toggle sidebar" title="Toggle sidebar">
+                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2"/>
+                            <path d="M9 4v16"/>
+                        </svg>
+                    </button>
+                    <button id="new-rfq-shortcut" class="secondary">
+                        New RFQ
+                    </button>
+                </div>
+                <section class="workspace">
+                    <p id="message" role="status" aria-live="polite">
+                    </p>
+                    <section id="create-panel" class="card upload-start">
+                        <h1>
+                            New RFQ
+                        </h1>
+                        <form id="create-form">
+                            <label>
+                                Title
+                                <input name="title" maxlength="160" required>
+                            </label>
+                            <label>
+                                RFQ documents
+                                <input name="files" type="file" accept="application/pdf,.pdf" multiple>
+                            </label>
+                            <details class="optional-description">
+                                <summary>
+                                    Add a description
+                                </summary>
+                                <label>
+                                    Description
+                                    <textarea name="description" rows="4" maxlength="64000">
+                                    </textarea>
+                                </label>
+                            </details>
+                            <button>
+                                Create RFQ
+                            </button>
+                        </form>
+                    </section>
+                    <section id="rfq" hidden>
+                        <div class="heading">
+                            <div>
+                                <p id="business-status" class="metadata">
+                                </p>
+                                <h1 id="title">
+                                </h1>
+                            </div>
+                            <button id="analyze">
+                                Analyze documents
+                            </button>
+                        </div>
+                        <div id="analysis-progress" class="analysis-progress" role="progressbar" aria-label="RFQ analysis" hidden>
+                        </div>
+                        <p id="processing" role="status" aria-live="polite" hidden>
+                        </p>
+                        <section id="review-overview" aria-label="Review priorities">
+                        </section>
+                        <div class="view-controls">
+                            <span id="review-label" class="muted">
+                            </span>
+                            <button id="toggle-source" class="secondary">
+                                Hide source
+                            </button>
+                        </div>
+                        <div class="review-layout" id="review-layout">
+                            <section class="card" id="source-panel">
+                                <div class="heading">
+                                    <h2>
+                                        Source document
+                                    </h2>
+                                    <select id="documents" aria-label="Source document">
+                                    </select>
+                                </div>
+                                <iframe id="source-pdf" title="Original RFQ document">
+                                </iframe>
+                                <details>
+                                    <summary>
+                                        Extracted text
+                                    </summary>
+                                    <div id="source-text">
+                                    </div>
+                                </details>
+                                <details>
+                                    <summary>
+                                        Add documents
+                                    </summary>
+                                    <form id="upload-form">
+                                        <label>
+                                            PDF files
+                                            <input name="files" type="file" accept="application/pdf,.pdf" multiple required>
+                                        </label>
+                                        <button class="secondary">
+                                            Add documents
+                                        </button>
+                                    </form>
+                                </details>
+                            </section>
+                            <div class="review-fields">
+                                <nav class="tabs" aria-label="Workflow">
+                                    <button data-tab="confirmation" class="secondary">
+                                        Extracted results
+                                    </button>
+                                    <button data-tab="facts" class="secondary">
+                                        Source evidence
+                                    </button>
+                                    <button data-tab="quotes" class="secondary">
+                                        Publish &amp; quotations
+                                    </button>
+                                </nav>
+                                <section id="facts-panel" class="card">
+                                </section>
+                                <section id="confirmation-panel" class="card" hidden>
+                                </section>
+                                <section id="quotes-panel" class="card" hidden>
+                                </section>
+                            </div>
+                        </div>
+                    </section>
+                </section>
+            </main>
+        </div>
+    </body>
 </html>
