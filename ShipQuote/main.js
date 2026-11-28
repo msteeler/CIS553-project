@@ -1,15 +1,14 @@
-const loginForm = document.getElementById("login-container");
-const usernameInput = document.getElementById("login-username");
-const passwordInput = document.getElementById("login-password");
-const loginMessage = document.getElementById("login-message");
-
-loginForm.addEventListener("submit", (event) => {
+import {api} from "./api.js";
+const form = document.getElementById("login-container");
+const message = document.getElementById("login-message");
+form.addEventListener("submit", async event => {
     event.preventDefault();
-
-    if (!usernameInput.value.trim() || !passwordInput.value.trim()) {
-        loginMessage.textContent = "Please enter both a username and password.";
-        return;
-    }
-
-    loginMessage.textContent = "Login successful.";
+    const button = document.getElementById("enter-btn");
+    button.disabled = true;
+    try {
+        const user = await api("/auth/login", {method: "POST", body: {username: document.getElementById("login-username").value, password: document.getElementById("login-password").value}});
+        window.location.assign({admin:'./admin.html',vendor:'./contractor.html',analyst:'/dashboard.html'}[user.role]);
+    } catch (error) { message.textContent = error.message; }
+    finally { button.disabled = false; }
 });
+document.getElementById("signup-btn").addEventListener("click", () => window.location.assign("./signup.html"));

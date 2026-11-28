@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-test.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-test.txt
+
+      - name: Static analysis
+        run: ruff check .
+
+      - name: Startup check
+        run: |
+          python -c "import importlib, pkgutil, rfq, web; [importlib.import_module(m.name) for p in (rfq, web) for m in pkgutil.iter_modules(p.__path__, p.__name__ + '.')]"
+          python extract_rfq.py --help
+
+      - name: Unit tests
+        run: >
+          python -m pytest
+          --cov-branch
+          --cov=rfq.checks --cov=rfq.chunking --cov=rfq.confirmation
+          --cov=rfq.estimation --cov=rfq.quotations --cov=rfq.review_priority
+          --cov-report=term-missing --cov-report=json
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.json
+          if-no-files-found: ignore

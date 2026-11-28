@@ -1,0 +1,8 @@
+body { background: var(--neutral); }
+main.auth { display: block; max-width: 480px; margin: auto; padding: 3rem 1rem; }
+.auth .card { border-top: 3px solid var(--blue); }
+.auth-brand { display: block; font-size: 1.35rem; font-weight: 700; color: var(--blue); text-decoration: none; margin-bottom: 1.5rem; }
+.auth h1 { font-size: 1.6rem; }
+.auth button { width: 100%; margin: .5rem 0; }
+.auth .card > a:not(.auth-brand) { display: block; margin-top: 1rem; text-align: center; }
+#login-message, #signup-message { color: var(--ink); }

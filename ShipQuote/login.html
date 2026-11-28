@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>
+            ShipQuote · Sign in
+        </title>
+        <link rel="stylesheet" href="./dashboard.css">
+        <link rel="stylesheet" href="./auth.css">
+        <script type="module" src="./main.js">
+        </script>
+    </head>
+    <body>
+        <main class="auth">
+            <section class="card">
+                <a class="auth-brand" href="./dashboard.html">
+                    ShipQuote
+                </a>
+                <h1>
+                    Sign in
+                </h1>
+                <form id="login-container">
+                    <label>
+                        Username
+                        <input id="login-username" name="username" autocomplete="username" required maxlength="80">
+                    </label>
+                    <label>
+                        Password
+                        <input id="login-password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+                    </label>
+                    <button id="enter-btn">
+                        Sign in
+                    </button>
+                    <p id="login-message" role="status" aria-live="polite">
+                    </p>
+                    <button id="signup-btn" type="button" class="secondary">
+                        Create account
+                    </button>
+                </form>
+            </section>
+        </main>
+    </body>
+</html>

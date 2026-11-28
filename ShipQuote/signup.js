@@ -1,29 +1,17 @@
-/*
-========================================
-ShipQuote Sign-Up Form Validation
-========================================
-*/
-
-// Find the sign-up form using its HTML ID
+import {api} from "./api.js";
 const form = document.getElementById("signupForm");
-
-// Listen for the form submission
-form.addEventListener("submit", function(event) {
-
-    // Prevent the browser from submitting the form
+const message = document.getElementById("signup-message");
+form.addEventListener("submit", async event => {
     event.preventDefault();
-
-    // Get the passwords entered by the user
-    const password = document.getElementById("password").value;
-    const confirmPassword = document.getElementById("confirmPassword").value;
-
-    // Check whether both passwords match
-    if (password !== confirmPassword) {
-        alert("Passwords do not match!");
+    if (form.password.value !== form.confirmPassword.value) {
+        message.textContent = "Passwords do not match.";
         return;
     }
-
-    // Display a message when validation passes
-    alert("ShipQuote form validation successful!");
-
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+        const user = await api("/auth/register", {method: "POST", body: {username: form.username.value, password: form.password.value, role: form.accountType.value}});
+        window.location.assign(user.role === "vendor" ? "./contractor.html" : "./dashboard.html");
+    } catch (error) { message.textContent = error.message; }
+    finally { button.disabled = false; }
 });
