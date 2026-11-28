@@ -1,0 +1,6 @@
+# CI gate: syntax errors and pyflakes defects (undefined names, unused imports).
+# Style rules are not enforced so existing code is not blocked on formatting.
+extend-exclude = ['.venv']
+
+[lint]
+select = ['E9', 'F']
