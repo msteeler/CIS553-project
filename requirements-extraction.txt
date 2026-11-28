@@ -2,3 +2,4 @@ pdfplumber>=0.11,<0.12
 openai>=2.24,<3
 jsonschema>=4.23,<5
 python-dotenv>=1.0,<2
+tzdata>=2024.1

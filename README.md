@@ -171,6 +171,36 @@ inputs stop before a request, without truncation. Requests are not retried
 automatically. Existing summary, JSON and response files are protected from
 overwriting; choose a new `.json` path with `--output` for another run.
 
+## Run tests
+
+The unit suite uses synthetic records and stubbed inputs. It makes no API
+calls and needs no credentials, OCR or database.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-test.txt
+python -m pytest
+ruff check .
+```
+
+On Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
+.\.venv\Scripts\python.exe -m pytest
+```
+
+Branch coverage for the measured modules:
+
+```bash
+python -m pytest --cov-branch --cov=rfq.checks --cov=rfq.chunking --cov=rfq.confirmation --cov=rfq.estimation --cov=rfq.quotations --cov=rfq.review_priority --cov-report=term-missing
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs static analysis, a startup
+check and the unit suite on every pull request and on pushes to `main`.
+
 ## Files
 
 | File | Purpose |
