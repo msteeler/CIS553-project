@@ -174,7 +174,9 @@ overwriting; choose a new `.json` path with `--output` for another run.
 ## Run tests
 
 The unit suite uses synthetic records and stubbed inputs. It makes no API
-calls and needs no credentials, OCR or database.
+calls and needs no credentials, OCR or database. `tests/acceptance/` runs one
+RFQ from reviewed facts through confirmation, estimation and vendor
+recommendation, with one test per Phase II use case (UC04, UC05, UC08, UC09).
 
 ```bash
 python3.12 -m venv .venv
