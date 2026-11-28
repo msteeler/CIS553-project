@@ -3,7 +3,6 @@
 import hashlib
 import json
 from pathlib import Path
-from unittest import result
 
 #gets diesel pricing from diesel .py
 from data.pricing.read_diesel import get_diesel_price

@@ -1,51 +1,62 @@
-<!DOCTYPE html>
-<!-- this tells the browset that this is HTML5 -->
-<html lang="en"> <!-- contains the entire HTML document -->
-<head> <!-- contains metadata about the HTML document -->
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ShipQuote - Sign Up</title>
-    <link rel="stylesheet" href="signupstyle.css"> <!-- link html page to the style css file which has the appearance and layout styles -->
-    <script src="main.js" defer></script>
-</head>
-<body>
-
-    <h1 id="signup">Sign Up</h1> <!-- main heading for our application -->
-
-    <div class="signup-container"> <!-- container for the signup form  allow styling to happen using this class-->
-
-    <h2>Create Your Account</h2> <!-- sub heading for the sign up section -->
-
-    <form id="signupForm"> <!-- the form that holds the page and inputs for signup form -->
-
-        <label for="username">Username:</label>
-        <input type="text" id="username" name="username" autocomplete="username" required>
-
-        <label for="fullName">Full Name:</label> <!-- describe the input field -->
-        <input type="text" id="fullName" name="fullName" required> <!-- accepts and users name the required portion prevents submission when empty -->
-
-        <label for="email">Email Address:</label> <!-- input field for user email -->
-        <input type="email" id="email" name="email" required> <!-- accepts an email address required portion prevents submission when empty -->
-
-        <label for="password">Password:</label> <!-- input field for password -->
-        <input type="password" id="password" name="password" required> <!-- accepts password given by user required portion prevents submission when empty -->
-
-        <label for="confirmPassword">Confirm Password:</label> <!-- field to confirm password -->
-        <input type="password" id="confirmPassword" name="confirmPassword" required> <!-- accept the confirm password by user required portion prevents submission when empty -->
-
-        <label for="accountType">Account Type:</label> <!-- input field for account type -->
-        <select id="accountType" name="accountType" required> <!-- lets user choose an account type required portion prevents submission when empty -->
-            <option value="">Select Account Type</option>
-            <option value="Customer">Customer</option>
-            <option value="RFQ Analyst">RFQ Analyst</option>
-            <option value="Carrier">Shipping Company / Carrier</option>
-        </select>
-
-        <button type="submit">Create Account</button> <!-- Submits the form -->
-
-    </form>
-    <p id="signup-message" role="status" aria-live="polite"></p>
-    </div> <!-- end of signup container -->
-
-</body>
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>
+            ShipQuote · Create account
+        </title>
+        <link rel="stylesheet" href="./dashboard.css">
+        <link rel="stylesheet" href="./auth.css">
+        <script type="module" src="./signup.js">
+        </script>
+    </head>
+    <body>
+        <main class="auth">
+            <section class="card">
+                <a class="auth-brand" href="./login.html">
+                    ShipQuote
+                </a>
+                <h1>
+                    Create your account
+                </h1>
+                <form id="signupForm">
+                    <label>
+                        Username
+                        <input id="username" name="username" autocomplete="username" minlength="3" maxlength="80" pattern="[a-zA-Z0-9_.@\-]+" required>
+                    </label>
+                    <label>
+                        Password (12–128 characters)
+                        <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+                    </label>
+                    <label>
+                        Confirm password
+                        <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+                    </label>
+                    <label>
+                        Account type
+                        <select name="accountType" id="accountType">
+                            <option value="analyst">
+                                RFQ Analyst
+                            </option>
+                            <option value="vendor">
+                                Contractor / Transportation Vendor
+                            </option>
+                        </select>
+                    </label>
+                    <p class="muted">
+                        Analysts prepare and publish RFQs. Contractors review published RFQs and submit quotations.
+                    </p>
+                    <button>
+                        Create account
+                    </button>
+                    <p id="signup-message" role="status" aria-live="polite">
+                    </p>
+                </form>
+                <a href="./login.html">
+                    Already have an account? Sign in
+                </a>
+            </section>
+        </main>
+    </body>
 </html>
