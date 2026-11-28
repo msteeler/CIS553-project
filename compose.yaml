@@ -1,0 +1,20 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      RFQ_APP_DATA: /app/data/app
+      DATABASE_URL: sqlite:////app/data/app/rfq.sqlite3
+    volumes:
+      - app-data:/app/data/app
+      - pricing-data:/app/data/pricing/live
+    init: true
+    restart: unless-stopped
+
+volumes:
+  app-data:
+  pricing-data:
