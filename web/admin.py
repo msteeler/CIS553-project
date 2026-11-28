@@ -2,7 +2,6 @@
 #imports needed for code
 import argparse
 from getpass import getpass
-from multiprocessing.dummy import connection
 import os
 from pathlib import Path
 from uuid import uuid4
