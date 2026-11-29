@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      RFQ_APP_DATA: ${{ runner.temp }}/rfq-ci
+      RFQ_APP_DATA: /tmp/rfq-ci
     steps:
       - uses: actions/checkout@v4
 
