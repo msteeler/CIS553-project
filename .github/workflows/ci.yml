@@ -48,6 +48,7 @@ jobs:
           --cov-branch
           --cov=rfq.checks --cov=rfq.chunking --cov=rfq.confirmation
           --cov=rfq.estimation --cov=rfq.quotations --cov=rfq.review_priority
+          --cov=web
           --cov-report=term-missing --cov-report=json
 
       - name: Upload coverage report

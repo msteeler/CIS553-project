@@ -89,14 +89,13 @@ def set_access(db, actor, user_id, active, previous):
         
         # Invalidate existing login sessions when an account is disabled.
         if not active:
-
-        # Construct a query to delete the user's sessions.
+            # Construct a query to delete the user's sessions.
             delete_query = store.sessions.delete().where(
-        store.sessions.c.user_id == user_id
-        )
+                store.sessions.c.user_id == user_id
+            )
 
-        # Execute the session deletion.
-        connection.execute(delete_query)
+            # Execute the session deletion.
+            connection.execute(delete_query)
         # Determine the administrative action.
         if active:
             action = 'enable_user'
