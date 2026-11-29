@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 
 from rfq.checks import check_evidence
 
