@@ -32,6 +32,7 @@ MAX_UPLOAD = 25 * 1024 * 1024
 
 
 async def json_body(request):
+    # Read the request in chunks and reject oversized or invalid JSON objects.
     body = bytearray()
     async for chunk in request.stream():
         body.extend(chunk)
@@ -47,6 +48,7 @@ async def json_body(request):
 
 
 def create_app(data_dir=None, database_url=None):
+    # Configure storage, database, routes and the application lifecycle.
     load_dotenv(ROOT / ".env", override=False, interpolate=False)
     directory = Path(data_dir or os.environ.get("RFQ_APP_DATA", ROOT / "data/app")).resolve()
     directory.mkdir(parents=True, exist_ok=True)
@@ -55,6 +57,7 @@ def create_app(data_dir=None, database_url=None):
 
     @asynccontextmanager
     async def lifespan(app):
+        # Initialize tables and recover interrupted jobs at startup; dispose of the engine at shutdown.
         store.initialize_database(db)
         store.recover_interrupted_jobs(db)
         yield
@@ -66,6 +69,7 @@ def create_app(data_dir=None, database_url=None):
 
     @app.middleware("http")
     async def browser_boundary(request, call_next):
+        # Reject cross-site writes and attach browser security headers to responses.
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             origin = request.headers.get("origin")
             if request.headers.get("sec-fetch-site") == "cross-site" or (origin and (urlsplit(origin).scheme, urlsplit(origin).netloc) != (request.url.scheme, request.url.netloc)):
@@ -78,21 +82,26 @@ def create_app(data_dir=None, database_url=None):
 
     @app.exception_handler(ValueError)
     async def bad_value(request, error):
+        # Translate stale-record errors into conflicts and other value errors into validation responses.
         return JSONResponse({"detail": str(error)}, status_code=409 if str(error).startswith(("The RFQ changed", "The quotation changed")) else 422)
 
     @app.exception_handler(ValidationError)
     async def bad_schema(request, error):
+        # Return the JSON schema location and validation message.
         return JSONResponse({"detail": error.json_path + ": " + error.message}, status_code=422)
 
     @app.exception_handler(IntegrityError)
     async def duplicate(request, error):
+        # Report a database integrity conflict to the client.
         return JSONResponse({"detail": "That username or RFQ title already exists."}, status_code=409)
 
     @app.exception_handler(KeyError)
     async def missing_field(request, error):
+        # Report missing required request fields.
         return JSONResponse({"detail": "Required input is missing. Complete the fields/template and try again."}, status_code=422)
 
     def analyst(request, rfq_id=None):
+        # Require an analyst account and, when requested, load only an RFQ owned by that analyst.
         user = auth.require_role(request,'analyst')
         if rfq_id is None:
             return user
@@ -102,6 +111,7 @@ def create_app(data_dir=None, database_url=None):
         return user, record
 
     def editable(record, body=None):
+        # Prevent edits during processing, after vendor selection, or from an outdated version.
         if record.get('vendor_selection'):
             raise HTTPException(409,'A vendor is already confirmed. This RFQ is read-only.')
         if record["processing"]["status"] == "running":
@@ -110,6 +120,7 @@ def create_app(data_dir=None, database_url=None):
             raise HTTPException(409, "This view is stale. Reload the RFQ before saving.")
 
     def result(record, full=True):
+        # Build the client-facing record, excluding internal paths and owner information.
         data = {key: value for key, value in record.items() if key not in {"owner", "artifacts", "documents"}}
         data["documents"] = [{"id": doc["id"], "name": doc["name"], "sha256": doc["sha256"]} for doc in record["documents"]]
         if full:
@@ -150,6 +161,7 @@ def create_app(data_dir=None, database_url=None):
         return data
 
     def new_record(user, title, description=""):
+        # Validate the title and description, then create a draft RFQ and its storage directory.
         if not isinstance(title, str) or not 1 <= len(title.strip()) <= 160:
             raise ValueError("Enter an RFQ title of 1–160 characters.")
         if not isinstance(description, str) or len(description) > 64000:
@@ -162,6 +174,7 @@ def create_app(data_dir=None, database_url=None):
         return record
 
     def invalidate(record, keep_review=False):
+        # Remove outdated derived artifacts when source information changes.
         for key in ["summary", "confirmation_draft", "confirmed", "comparison", "recommendation", "selection"] + ([] if keep_review else ["reading", "checked", "reviewed", "review_draft", "facts", "checks"]):
             record["artifacts"].pop(key, None)
         record["business_status"] = "Draft"
@@ -169,8 +182,10 @@ def create_app(data_dir=None, database_url=None):
             record.pop('review_inputs', None)
 
     def perform(rfq_id, owner, run, operation):
+        # Run extraction or summarization and persist progress, results or failure details.
         base = directory / rfq_id
         def progress(stage):
+            # Persist the current processing stage so the frontend can display progress.
             current = store.get_record(db, rfq_id, owner)
             current["processing"]["stage"] = stage
             store.save_record(db, current)
@@ -201,6 +216,7 @@ def create_app(data_dir=None, database_url=None):
             slots.release()
 
     def launch(record, body, tasks, operation):
+        # Check edit permissions, reserve a processing slot and schedule a background job.
         editable(record, body)
         if not slots.acquire(blocking=False):
             raise HTTPException(429, "Two processing jobs are already running. Try again shortly.")
@@ -211,6 +227,7 @@ def create_app(data_dir=None, database_url=None):
                 invalidate(record)
             else:
                 invalidate(record, keep_review=True)
+            # Mark the job as running before handing it to the background worker.
             record["processing"] = {"status": "running", "stage": "queued", "error": None}
             record = store.save_record(db, record)
             tasks.add_task(perform, record["id"], record["owner"], run, operation)
@@ -221,22 +238,30 @@ def create_app(data_dir=None, database_url=None):
 
     @app.get("/api/rfqs")
     def list_rfqs(request: Request):
+        # List RFQs belonging to the signed-in analyst.
         user = analyst(request)
-        return [result(record, full=False) for record in store.list_records(db, user["id"])]
+        records = store.list_records(db, user["id"])
+        summaries = []
+        for record in records:
+            summaries.append(result(record, full=False))
+        return summaries
 
     @app.post("/api/rfqs", status_code=201)
     async def create_rfq(request: Request):
+        # Create a new RFQ from the submitted title and description.
         user = analyst(request)
         body = await json_body(request)
         return result(new_record(user, body.get("title"), body.get("description", "")))
 
     @app.get("/api/rfqs/{rfq_id}")
     def get_rfq(rfq_id: str, request: Request):
+        # Return the full record for an RFQ owned by the analyst.
         _, record = analyst(request, rfq_id)
         return result(record)
 
     @app.post("/api/rfqs/{rfq_id}/documents")
     async def upload(rfq_id: str, request: Request, files: List[UploadFile] = File(...)):
+        # Validate PDF count, size, readability and uniqueness before saving documents.
         _, record = analyst(request, rfq_id)
         editable(record)
         if len(files) + len(record["documents"]) > 5:
@@ -284,6 +309,7 @@ def create_app(data_dir=None, database_url=None):
 
     @app.get("/api/rfqs/{rfq_id}/documents/{document_id}")
     def document(rfq_id: str, document_id: str, request: Request):
+        # Return an authorized source PDF to the browser.
         _, record = analyst(request, rfq_id)
         document = next((item for item in record["documents"] if item["id"] == document_id), None)
         if document is None:
@@ -292,6 +318,7 @@ def create_app(data_dir=None, database_url=None):
 
     @app.post("/api/rfqs/{rfq_id}/analyze", status_code=202)
     async def analyze(rfq_id: str, request: Request, tasks: BackgroundTasks):
+        # Start background extraction after checking that source information exists.
         _, record = analyst(request, rfq_id)
         if not record["documents"] and not record["description"].strip():
             raise ValueError("Add a PDF or description first.")
@@ -299,6 +326,7 @@ def create_app(data_dir=None, database_url=None):
 
     @app.post("/api/rfqs/{rfq_id}/review")
     async def review(rfq_id: str, request: Request):
+        # Apply analyst corrections to extracted facts and invalidate downstream results.
         user, record = analyst(request, rfq_id)
         body = await json_body(request)
         editable(record, body)
@@ -312,6 +340,7 @@ def create_app(data_dir=None, database_url=None):
 
     @app.post("/api/rfqs/{rfq_id}/summarize", status_code=202)
     async def summarize(rfq_id: str, request: Request, tasks: BackgroundTasks):
+        # Start summary generation using checked or reviewed facts.
         _, record = analyst(request, rfq_id)
         body = await json_body(request)
         editable(record, body)
@@ -324,6 +353,7 @@ def create_app(data_dir=None, database_url=None):
 
     @app.post("/api/rfqs/{rfq_id}/confirmation")
     async def confirmation(rfq_id: str, request: Request):
+        # Save confirmation edits and mark the RFQ confirmed only when finalized.
         user, record = analyst(request, rfq_id)
         body = await json_body(request)
         editable(record, body)
@@ -339,6 +369,7 @@ def create_app(data_dir=None, database_url=None):
 
     @app.post('/api/pricing/refresh')
     async def refresh_pricing(request: Request):
+        # Refresh the server-owned diesel price snapshot using the configured EIA key.
         auth.require_role(request,'vendor')
         key = os.environ.get('EIA_API_KEY', '')
         if not key:
@@ -349,6 +380,7 @@ def create_app(data_dir=None, database_url=None):
 
     @app.post('/api/rfqs/{rfq_id}/publish')
     async def publish_rfq(rfq_id: str, request: Request):
+        # Publish a validated snapshot of the confirmed RFQ for vendors.
         user,record = analyst(request,rfq_id)
         editable(record,await json_body(request))
         publication = market.make_publication(directory/rfq_id,record,user)
@@ -356,6 +388,7 @@ def create_app(data_dir=None, database_url=None):
 
     @app.post('/api/rfqs/{rfq_id}/close')
     async def close_rfq(rfq_id: str, request: Request):
+        # Close the current RFQ publication to bidding.
         _,record = analyst(request,rfq_id)
         editable(record,await json_body(request))
         return result(store.set_publication(db,record,None))
@@ -367,6 +400,7 @@ def create_app(data_dir=None, database_url=None):
     @app.get("/index.html", include_in_schema=False)
     @app.get("/")
     def index():
+        # Redirect the root page to the dashboard.
         return RedirectResponse("/dashboard.html")
 
     app.mount("/", StaticFiles(directory=ROOT / "ShipQuote", html=True), name="frontend")

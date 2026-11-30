@@ -18,6 +18,7 @@ from . import auth, store
 def audit(connection, actor, action, table, target, details):
 
     # Generate a unique ID for the administrative event.
+    # Insert an audit event using the caller’s database transaction.
     event_id = str(uuid4())
 
     # Record the time of the administrative event.
@@ -40,6 +41,7 @@ def audit(connection, actor, action, table, target, details):
 #enable or disable user accounts
 def set_access(db, actor, user_id, active, previous):
     # Validate that both account status values are Boolean.
+    # Change account access only if the expected previous status still matches.
     if type(active) is not bool or type(previous) is not bool:
         raise ValueError('Supply the current and requested account status.')
     # Begin a database transaction.
@@ -87,16 +89,13 @@ def set_access(db, actor, user_id, active, previous):
             'The account changed. Refresh before saving.'
         )
         
-        # Invalidate existing login sessions when an account is disabled.
+        # Invalidate existing login sessions only when disabling an account.
         if not active:
-
-        # Construct a query to delete the user's sessions.
             delete_query = store.sessions.delete().where(
-        store.sessions.c.user_id == user_id
-        )
+                store.sessions.c.user_id == user_id
+            )
+            connection.execute(delete_query)
 
-        # Execute the session deletion.
-        connection.execute(delete_query)
         # Determine the administrative action.
         if active:
             action = 'enable_user'
@@ -115,6 +114,7 @@ def set_access(db, actor, user_id, active, previous):
 
 #archive or restore RFQ's without deleting record
 def set_archived(db, actor, rfq_id, archived, version):
+    # Archive or restore an RFQ while retaining its record and history.
     if type(archived) is not bool or type(version) is not int:
         raise ValueError('Supply the current RFQ version and archive choice.')
         # Begin a database transaction.
@@ -160,10 +160,24 @@ def set_archived(db, actor, rfq_id, archived, version):
         # Skip the update if the requested archive status is unchanged.
         if archived == previous:
             return
-        at = store.timestamp()
-        data.update(archived=archived, updated_at=at)
-        action = 'archive_rfq' if archived else 'restore_rfq'
-        data['history'] = [*data.get('history', []), {'operation': action, 'at': at, 'actor_user_id': actor}]
+        # Update the in-memory record before saving it to the database.
+        updated_at = store.timestamp()
+        data['archived'] = archived
+        data['updated_at'] = updated_at
+
+        if archived:
+            action = 'archive_rfq'
+        else:
+            action = 'restore_rfq'
+
+        # Preserve existing history and add the new administrative event.
+        history = list(data.get('history', []))
+        history.append({
+            'operation': action,
+            'at': updated_at,
+            'actor_user_id': actor
+        })
+        data['history'] = history
         # Restoring makes the records visible; it never reopens bidding automatically.
         if archived:
             connection.execute(store.publications.update().where(store.publications.c.rfq_id == rfq_id,
@@ -173,13 +187,21 @@ def set_archived(db, actor, rfq_id, archived, version):
 
 #exclude sensitive database columns
 def visible_columns(table):
-    return [column for column in table.c if column.name not in {'password_hash', 'token_hash', 'csrf'}]
+    # Exclude password hashes, session token hashes and CSRF values from table views.
+    hidden_columns = {'password_hash', 'token_hash', 'csrf'}
+    columns = []
+    for column in table.c:
+        if column.name not in hidden_columns:
+            columns.append(column)
+    return columns
 
 #create admin api endpoints
 def register_routes(app, db, json_body):
     @app.get('/api/admin/tables')
     #retrieve database tables names and record count
+    # Register endpoints restricted to administrator accounts.
     def tables(request: Request):
+        # Validate the account status form and invoke the account access operation.
         auth.require_role(request, 'admin')
         with db.connect() as connection:
             counts = [{'name': table.name, 'count': connection.scalar(select(func.count()).select_from(table))}
@@ -189,6 +211,7 @@ def register_routes(app, db, json_body):
     @app.get('/api/admin/tables/{table_name}')
     #retrieve records from database table
     def rows(table_name: str, request: Request, offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100)):
+        # Validate the archive form and invoke the archive operation.
         auth.require_role(request, 'admin')
         table = store.metadata.tables.get(table_name)
         if table is None:
@@ -209,7 +232,9 @@ def register_routes(app, db, json_body):
     @app.post('/api/admin/users/{user_id}/access')
     #account access modifications
     async def access(user_id: str, request: Request):
-        user = auth.require_role(request, 'admin'); body = await json_body(request)
+        # Create an administrator locally and record the creation in the audit log.
+        user = auth.require_role(request, 'admin')
+        body = await json_body(request)
         if set(body) != {'active', 'previous_active'}:
             raise ValueError('Supply the account status form.')
         set_access(db, user['id'], user_id, body['active'], body['previous_active'])
@@ -218,7 +243,9 @@ def register_routes(app, db, json_body):
     @app.post('/api/admin/rfqs/{rfq_id}/archive')
     #RFQ archive requests
     async def archive(rfq_id: str, request: Request):
-        user = auth.require_role(request, 'admin'); body = await json_body(request)
+        # Read command-line arguments and securely prompt for the administrator password.
+        user = auth.require_role(request, 'admin')
+        body = await json_body(request)
         if set(body) != {'archived', 'version'}:
             raise ValueError('Supply the RFQ archive form.')
         set_archived(db, user['id'], rfq_id, body['archived'], body['version'])
@@ -226,6 +253,7 @@ def register_routes(app, db, json_body):
 
 #create admin account
 def create_admin(db, username, password):
+    # Return database table names and record counts.
     username, password = auth.credentials({'username': username, 'password': password})
     store.initialize_database(db)
     identifier = str(uuid4())
@@ -236,6 +264,7 @@ def create_admin(db, username, password):
 
 #command line for creating admin
 def main():
+    # Return a paginated table view, replacing selected user IDs with usernames.
     parser = argparse.ArgumentParser(description='Create an admin locally; public signup cannot create admins.')
     parser.add_argument('--username', required=True)
     args = parser.parse_args()
