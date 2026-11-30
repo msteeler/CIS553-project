@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from jsonschema import ValidationError
 import pdfplumber
@@ -364,10 +364,51 @@ def create_app(data_dir=None, database_url=None):
     admin.register_routes(app,db,json_body)
     market.register_routes(app,db,directory,json_body,analyst=analyst,editable=editable,result=result)
 
+    def page_user(request):
+        try:
+            return auth.current_user(request)
+        except HTTPException as error:
+            if error.status_code != 401:
+                raise
+            return None
+
+    def workspace_page(request, role, filename):
+        user = page_user(request)
+        if user is None:
+            return RedirectResponse("/login.html", status_code=302)
+        if user["role"] != role:
+            return HTMLResponse(
+                "<!doctype html><title>403 Forbidden</title><h1>403 Forbidden</h1>",
+                status_code=403,
+            )
+        return FileResponse(ROOT / "ShipQuote" / filename)
+
+    @app.get("/dashboard.html", include_in_schema=False)
+    def dashboard_page(request: Request):
+        return workspace_page(request, "analyst", "dashboard.html")
+
+    @app.get("/contractor.html", include_in_schema=False)
+    def contractor_page(request: Request):
+        return workspace_page(request, "vendor", "contractor.html")
+
+    @app.get("/admin.html", include_in_schema=False)
+    def admin_page(request: Request):
+        return workspace_page(request, "admin", "admin.html")
+
     @app.get("/index.html", include_in_schema=False)
     @app.get("/")
-    def index():
-        return RedirectResponse("/dashboard.html")
+    def index(request: Request):
+        user = page_user(request)
+        if user is None:
+            return RedirectResponse("/login.html", status_code=302)
+        return RedirectResponse(
+            {
+                "admin": "/admin.html",
+                "vendor": "/contractor.html",
+                "analyst": "/dashboard.html",
+            }[user["role"]],
+            status_code=302,
+        )
 
     app.mount("/", StaticFiles(directory=ROOT / "ShipQuote", html=True), name="frontend")
     return app
