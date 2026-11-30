@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 
 from rfq.quotations import (
     compare_quotations,

@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 
 from rfq.review_priority import relevance, requirement_priority
 
