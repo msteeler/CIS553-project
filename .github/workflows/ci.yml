@@ -48,7 +48,7 @@ jobs:
           --cov-branch
           --cov=rfq.checks --cov=rfq.chunking --cov=rfq.confirmation
           --cov=rfq.estimation --cov=rfq.quotations --cov=rfq.review_priority
-          --cov=rfq.confidence --cov=rfq.errors --cov=rfq.extraction --cov=rfq.readers
+          --cov=rfq.automation --cov=rfq.confidence --cov=rfq.errors --cov=rfq.extraction --cov=rfq.readers
           --cov=rfq.review --cov=rfq.schedules --cov=rfq.summarization
           --cov=web
           --cov-report=term-missing --cov-report=json
