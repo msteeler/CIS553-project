@@ -56,6 +56,7 @@ def create_app(data_dir=None, database_url=None):
     @asynccontextmanager
     async def lifespan(app):
         store.initialize_database(db)
+        admin.bootstrap_admin(db)
         store.recover_interrupted_jobs(db)
         yield
         db.dispose()

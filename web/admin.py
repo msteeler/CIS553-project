@@ -224,14 +224,32 @@ def register_routes(app, db, json_body):
         return {'ok': True}
 
 #create admin account
-def create_admin(db, username, password):
+def create_admin(db, username, password, *, via='local_cli'):
     username, password = auth.credentials({'username': username, 'password': password})
     store.initialize_database(db)
     identifier = str(uuid4())
     with db.begin() as connection:
         connection.execute(store.users.insert().values(id=identifier, username=username, role='admin',
             display_name=username, password_hash=auth.password_hash(password), is_active=True))
-        audit(connection, identifier, 'create_admin', 'users', identifier, {'username': username, 'via': 'local_cli'})
+        audit(connection, identifier, 'create_admin', 'users', identifier, {'username': username, 'via': via})
+
+
+def bootstrap_admin(db):
+    """Create a configured admin once, without promoting or resetting existing users."""
+    username = os.environ.get('RFQ_ADMIN_USERNAME')
+    password = os.environ.get('RFQ_ADMIN_PASSWORD')
+    if not username and not password:
+        return
+    if not username or not password:
+        raise ValueError('Set both RFQ_ADMIN_USERNAME and RFQ_ADMIN_PASSWORD.')
+    username, password = auth.credentials({'username': username, 'password': password})
+    with db.connect() as connection:
+        role = connection.scalar(select(store.users.c.role).where(store.users.c.username == username))
+    if role is not None:
+        if role != 'admin':
+            raise ValueError('RFQ_ADMIN_USERNAME already belongs to a non-admin account. Choose another username.')
+        return
+    create_admin(db, username, password, via='environment')
 
 #command line for creating admin
 def main():
