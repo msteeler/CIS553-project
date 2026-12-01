@@ -20,6 +20,40 @@ analysis. The endpoint must support the Responses API and structured JSON output
 truck road mileage. Install Tesseract for scanned PDFs (`brew install tesseract`
 on macOS). Open **http://127.0.0.1:8000** and create an account.
 
+## Docker and CI
+
+With Docker Desktop running, use Docker Compose 2.24 or newer. Copy `.env.example`
+to `.env` and configure the API credentials described above.
+
+After the first successful publishing run on `main`, the private image is available
+at `ghcr.io/msteeler/cis553-project:latest` for Intel/AMD and Apple Silicon machines.
+The professor needs read access to the repository/package. Sign in with his GitHub
+username and enter a **classic personal access token with `read:packages`** at the
+password prompt, then pull and run:
+
+```bash
+docker login ghcr.io -u YOUR_GITHUB_USERNAME
+docker compose pull
+docker compose up --no-build --detach
+```
+
+To build from source instead, run `docker compose up --build --detach`.
+Stop with `docker compose down`. To pin a submission version, set `SHIPQUOTE_IMAGE`
+in `.env` to the same image address with the full published commit SHA as its tag.
+
+Open **http://127.0.0.1:8000**. Compose reads your optional `.env` at runtime;
+credentials and existing RFQ data are excluded from the image. Docker starts with
+its own database. Named volumes preserve users, uploads and fuel snapshots across
+restarts; `down --volumes` deletes those Docker data. Create an admin with
+`docker compose exec app python -m web.admin --username your_admin`.
+
+GitHub Actions checks pull requests to `main` and pushes to `main`: Ruff, startup,
+unit tests and coverage, then Docker build, synthetic OCR and isolated startup
+checks. Successful `main` runs then publish `latest` and commit-SHA image tags using
+GitHub's built-in token; PRs never publish. The image stays private by default.
+These checks do not call the AI or pricing providers. Image publishing delivers
+the application for local use; it does not host a public website.
+
 ## Use the app
 
 **Analyst:** upload an RFQ, analyze it, resolve flagged or missing information,
@@ -82,5 +116,5 @@ Web estimates use saved ORS road miles and contractor inputs; unknown fees stay
 unknown. Routes include travel to pickup and an optional return. Generic truck
 routing does not validate actual vehicle restrictions or live traffic. Shared LTL tariffs are not implemented.
 Evidence matching is not a factuality score. Independent labeled RFQs are still
-needed for summary-quality evaluation. A formal test suite, CI and deployment remain
-separate tasks. This prototype uses one server process and local file storage.
+needed for summary-quality evaluation. Automated tests and CI are included;
+hosted deployment is pending. This prototype uses one server process and local file storage.

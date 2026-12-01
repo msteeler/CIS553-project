@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 from jsonschema import ValidationError
 
 from rfq.confirmation import (

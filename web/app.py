@@ -59,6 +59,7 @@ def create_app(data_dir=None, database_url=None):
     async def lifespan(app):
         # Initialize tables and recover interrupted jobs at startup; dispose of the engine at shutdown.
         store.initialize_database(db)
+        admin.bootstrap_admin(db)
         store.recover_interrupted_jobs(db)
         yield
         db.dispose()

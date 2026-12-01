@@ -4,14 +4,22 @@ on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RFQ_APP_DATA: /tmp/rfq-ci
     steps:
       - uses: actions/checkout@v4
 
@@ -40,6 +48,9 @@ jobs:
           --cov-branch
           --cov=rfq.checks --cov=rfq.chunking --cov=rfq.confirmation
           --cov=rfq.estimation --cov=rfq.quotations --cov=rfq.review_priority
+          --cov=rfq.automation --cov=rfq.confidence --cov=rfq.errors --cov=rfq.extraction --cov=rfq.readers
+          --cov=rfq.review --cov=rfq.schedules --cov=rfq.summarization
+          --cov=web
           --cov-report=term-missing --cov-report=json
 
       - name: Upload coverage report
@@ -49,3 +60,94 @@ jobs:
           name: coverage
           path: coverage.json
           if-no-files-found: ignore
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build application image
+        run: docker build --tag shipquote:ci .
+
+      - name: Check OCR in the image
+        run: |
+          docker run --rm --interactive --network none shipquote:ci python - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from PIL import Image, ImageDraw, ImageFont
+          from rfq.readers import read_pdf
+
+          with TemporaryDirectory() as directory:
+              path = Path(directory) / "scanned.pdf"
+              image = Image.new("RGB", (1200, 400), "white")
+              ImageDraw.Draw(image).text((60, 100), "RFQ PICKUP DETROIT", font=ImageFont.load_default(size=48), fill="black")
+              image.save(path, "PDF", resolution=150)
+              page, = read_pdf(path)
+              assert page["method"] == "ocr", page
+              assert page["issue"] is None and "DETROIT" in page["text"].upper(), page
+          PY
+
+      - name: Check application startup
+        run: |
+          docker run --detach --network none --name shipquote-ci shipquote:ci
+          for attempt in {1..30}; do
+            if [ "$(docker inspect --format '{{.State.Health.Status}}' shipquote-ci)" = healthy ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Container logs and cleanup
+        if: always()
+        run: |
+          docker logs shipquote-ci || true
+          docker rm --force shipquote-ci || true
+
+  publish:
+    needs: docker
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Sign in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish Intel/AMD and Apple Silicon images
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:latest
+            ${{ steps.image.outputs.name }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

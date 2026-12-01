@@ -1,4 +1,4 @@
-﻿from datetime import timedelta, timezone
+from datetime import timedelta, timezone
 from hashlib import sha256
 import json
 

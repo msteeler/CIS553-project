@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 
 from rfq.chunking import chunk_payload, make_chunks
 
