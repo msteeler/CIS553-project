@@ -20,6 +20,7 @@ from . import auth, pricing, store, workflow
 
 
 def make_publication(base, record, user):
+    # Validate confirmed requirements and source hashes before creating a published snapshot.
     if record['business_status'] != 'Confirmed' or 'confirmed' not in record['artifacts']:
         raise ValueError('Confirm the shipment before publishing it.')
     confirmed, digest = read_record(base / record['artifacts']['confirmed'])
@@ -40,11 +41,13 @@ def make_publication(base, record, user):
 
 
 def public_view(publication):
+    # Expose only the publication fields intended for the client.
     return {**{key:publication[key] for key in ['id','rfq_id','title','status','requirements_revision','requirements','summary','input_basis','published_at','published_by']},
             'documents':[{key:doc[key] for key in ['id','name','sha256']} for doc in publication['documents']]}
 
 
 def analyst_overview(db, record):
+    # Collect the current publication and submitted quotations for the analyst.
     publications = store.publication_rows(db,rfq_id=record['id'],owner=record['owner'])
     current = next((pub for pub in publications if pub['status']=='open'),None)
     quotations = store.quotation_rows(db,rfq_id=record['id'],submitted_only=True)
@@ -55,6 +58,7 @@ def analyst_overview(db, record):
 
 
 def build_comparison(db, record, quotation_ids):
+    # Require distinct submitted quotations from the latest publication and invoke comparison logic.
     if (not isinstance(quotation_ids,list) or any(not isinstance(item,str) for item in quotation_ids)
             or len(quotation_ids)!=len(set(quotation_ids)) or len(quotation_ids)<2):
         raise ValueError('Select at least two different submitted quotations.')
@@ -65,10 +69,14 @@ def build_comparison(db, record, quotation_ids):
     available = {quote['id']:quote for quote in store.quotation_rows(db,publication_id=publication['id'],submitted_only=True)}
     if not set(quotation_ids)<=set(available):
         raise ValueError('Select submitted quotations for the latest published RFQ version.')
-    return compare_quotations(publication,[available[item] for item in quotation_ids])
+    selected_quotations = []
+    for quotation_id in quotation_ids:
+        selected_quotations.append(available[quotation_id])
+    return compare_quotations(publication, selected_quotations)
 
 
 def comparison_current(db, record, comparison):
+    # Rebuild the comparison and check its input fingerprint for changes.
     try:
         fresh = build_comparison(db,record,[quote['id'] for quote in comparison['inputs']['quotations']])
         return fresh['input_sha256']==comparison['input_sha256']
@@ -77,10 +85,15 @@ def comparison_current(db, record, comparison):
 
 
 def valid_offer(value, finalize):
+    # Validate price, delivery date and conditions; final submission requires price and date.
     if not isinstance(value,dict) or set(value) != {'amount_usd','delivery_date','conditions'}:
         raise ValueError('Supply an offered price, delivery date and conditions.')
     amount = value['amount_usd']
-    amount = None if amount in [None,''] else format(money(number(amount,'Offered price',positive=True)),'.2f')
+    # Empty prices are allowed in drafts, but submitted offers require a price.
+    if amount in [None, '']:
+        amount = None
+    else:
+        amount = format(money(number(amount, 'Offered price', positive=True)), '.2f')
     if amount is not None and Decimal(amount) <= 0:
         raise ValueError('Offered price must be at least $0.01.')
     delivery = value['delivery_date'] or None
@@ -98,7 +111,9 @@ def valid_offer(value, finalize):
 
 
 def register_routes(app, db, directory, json_body, *, analyst, editable, result):
+    # Register vendor and analyst marketplace endpoints using shared dependencies.
     def opportunity(request, publication_id):
+        # Authorize a vendor and retrieve the publication and that vendor’s own quotation.
         user = auth.require_role(request,'vendor')
         publication = store.get_publication(db,publication_id)
         quotes = store.quotation_rows(db,publication_id=publication_id,contractor=user['id'])
@@ -107,6 +122,7 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
         return user, publication, quotes[0] if quotes else None
 
     def quote_view(quote, publication):
+        # Build the vendor-facing quotation, omitting internal artifact details.
         if quote is None:
             return {'version':0,'status':'draft','offer':{},'estimates':[]}
         data = {key:quote.get(key) for key in ['id','version','status','offer','submitted_at']}
@@ -126,9 +142,11 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
         return data
 
     def detail(publication, quote):
+        # Combine publication, quotation and pricing information for the opportunity page.
         return {'rfq':public_view(publication),'quotation':quote_view(quote,publication),'pricing_reference':pricing.budget_references()}
 
     def writable(publication, quote, body):
+        # Reject closed publications, finalized quotations and stale version numbers.
         if publication['status'] != 'open':
             raise ValueError('This RFQ version is closed.')
         if quote and quote['status']=='submitted':
@@ -137,14 +155,18 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
             raise ValueError('The quotation changed. Reload before saving.')
 
     def draft(quote):
+        # Copy editable quotation fields or initialize a new draft.
         if quote:
             return {key:copy.deepcopy(quote[key]) for key in ['id','status','offer','estimates','locations','route'] if key in quote}
         return {'id':str(uuid4()),'status':'draft','offer':{},'estimates':[]}
 
     def save_snapshot(publication, quote, user, version, kind, snapshot):
+        # Save a route or location artifact and associate it with the quotation.
         data = draft(quote)
-        base = directory/'quotations'/data['id']; base.mkdir(parents=True,exist_ok=True)
-        path = workflow.artifact_path(base,kind); workflow.save_json(path,snapshot)
+        base = directory/'quotations'/data['id']
+        base.mkdir(parents=True,exist_ok=True)
+        path = workflow.artifact_path(base,kind)
+        workflow.save_json(path,snapshot)
         data[kind] = path.name
         if kind == 'locations':
             data.pop('route',None)
@@ -158,8 +180,10 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
 
     @app.post('/api/opportunities/{publication_id}/locations')
     async def find_locations(publication_id: str, request: Request):
+        # Resolve submitted shipment addresses and save the location snapshot.
         user,publication,quote = opportunity(request,publication_id)
-        body = await json_body(request); writable(publication,quote,body)
+        body = await json_body(request)
+        writable(publication,quote,body)
         if set(body) != {'version','addresses'}:
             raise ValueError('Supply the route address form.')
         snapshot = await run_in_threadpool(locate,publication['requirements'],publication['requirements_revision'],body['addresses'])
@@ -167,8 +191,10 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
 
     @app.post('/api/opportunities/{publication_id}/route')
     async def calculate_distance(publication_id: str, request: Request):
+        # Validate the location snapshot and calculate road distance for selected matches.
         user,publication,quote = opportunity(request,publication_id)
-        body = await json_body(request); writable(publication,quote,body)
+        body = await json_body(request)
+        writable(publication,quote,body)
         if set(body) != {'version','location_snapshot_id','choices'} or not quote or not quote.get('locations'):
             raise ValueError('Find the address matches before calculating distance.')
         locations = json.loads((directory/'quotations'/quote['id']/quote['locations']).read_text())
@@ -179,11 +205,13 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
 
     @app.get('/api/opportunities')
     def opportunities(request: Request):
+        # List open published RFQs available to vendors.
         auth.require_role(request,'vendor')
         return [{key:pub[key] for key in ['id','title','published_at','requirements_revision']} for pub in store.publication_rows(db,open_only=True)]
 
     @app.get('/api/contractor/quotations')
     def own_quotations(request: Request):
+        # List only the signed-in vendor’s quotations and selection decisions.
         user = auth.require_role(request,'vendor')
         result = []
         for quote in store.quotation_rows(db,contractor=user['id']):
@@ -197,11 +225,13 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
 
     @app.get('/api/opportunities/{publication_id}')
     def get_opportunity(publication_id: str, request: Request):
+        # Return the requested opportunity and the vendor’s private quotation.
         _,publication,quote = opportunity(request,publication_id)
         return detail(publication,quote)
 
     @app.get('/api/opportunities/{publication_id}/documents/{document_id}')
     def published_document(publication_id: str, document_id: str, request: Request):
+        # Serve a published PDF only if its content still matches the recorded hash.
         _,publication,_ = opportunity(request,publication_id)
         document = next((doc for doc in publication['documents'] if doc['id']==document_id),None)
         if document is None:
@@ -213,6 +243,7 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
 
     @app.post('/api/opportunities/{publication_id}/estimates',status_code=201)
     async def contractor_estimate(publication_id: str, request: Request):
+        # Validate current route and pricing references, calculate an estimate and save it.
         user,publication,quote = opportunity(request,publication_id)
         body = await json_body(request)
         writable(publication,quote,body)
@@ -232,8 +263,10 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
         estimate = estimate_budget(confirmed,references,body['budget'],user['display_name'],route=route)
         estimate['input_sha256'] = {'confirmed':digest,'references':references['revision']}
         data = draft(quote)
-        base = directory/'quotations'/data['id'];base.mkdir(parents=True,exist_ok=True)
-        path = workflow.artifact_path(base,'estimate');workflow.save_json(path,estimate)
+        base = directory/'quotations'/data['id']
+        base.mkdir(parents=True,exist_ok=True)
+        path = workflow.artifact_path(base,'estimate')
+        workflow.save_json(path,estimate)
         data['estimates'].append(path.name)
         try:
             store.save_quotation(db,publication_id,user['id'],data,body['version'])
@@ -245,6 +278,7 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
 
     @app.post('/api/opportunities/{publication_id}/quotation')
     async def save_quotation(publication_id: str, request: Request):
+        # Validate and save a draft offer or finalize it as a submitted quotation.
         user,publication,quote = opportunity(request,publication_id)
         body = await json_body(request)
         writable(publication,quote,body)
@@ -260,6 +294,7 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
 
 
     def save_comparison_result(record, name, payload, user):
+        # Save a comparison or recommendation artifact and append an operation history entry.
         path = workflow.artifact_path(directory/record['id'],name)
         workflow.save_json(path,{**payload,'created_at':store.timestamp(),'created_by':user['display_name']})
         if name=='comparison':
@@ -270,6 +305,7 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
         return result(store.save_record(db,record))
 
     def current_comparison(record):
+        # Rebuild a saved comparison and reject it if its inputs have changed.
         name = record['artifacts'].get('comparison')
         if not name:
             raise ValueError('Compare quotations first.')
@@ -281,6 +317,7 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
 
     @app.post('/api/rfqs/{rfq_id}/compare')
     async def compare(rfq_id: str, request: Request):
+        # Compare selected submitted quotations and persist the result.
         user,record = analyst(request,rfq_id)
         body = await json_body(request)
         editable(record,body)
@@ -289,6 +326,7 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
 
     @app.post('/api/rfqs/{rfq_id}/recommend')
     async def recommend(rfq_id: str, request: Request):
+        # Generate a recommendation and optionally review quotation conditions using AI.
         user,record = analyst(request,rfq_id)
         editable(record,await json_body(request))
         comparison = current_comparison(record)
@@ -311,6 +349,7 @@ def register_routes(app, db, directory, json_body, *, analyst, editable, result)
 
     @app.post('/api/rfqs/{rfq_id}/confirm-vendor')
     async def confirm_vendor_for_rfq(rfq_id: str, request: Request):
+        # Record the analyst’s final vendor selection using a current comparison.
         user,record = analyst(request,rfq_id)
         body = await json_body(request)
         editable(record,body)

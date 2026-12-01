@@ -24,6 +24,7 @@ ATTEMPTS_LOCK = Lock()
 
 
 def credentials(data):
+    # Validate credentials and normalize the username for consistent lookup.
     username, password = data.get("username"), data.get("password")
     if not isinstance(username, str) or not re.fullmatch(r"[a-zA-Z0-9_.@-]{3,80}", username):
         raise ValueError("Username must contain 3–80 letters, numbers or . _ @ -.")
@@ -33,16 +34,21 @@ def credentials(data):
 
 
 def password_hash(password, salt=None):
+    # Generate a salted PBKDF2 password hash; never store the plaintext password.
     salt = salt or secrets.token_hex(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), 600000).hex()
     return salt + ":" + digest
 
 
 def valid_password(password, saved):
-    return hmac.compare_digest(password_hash(password, saved.split(":")[0]), saved)
+    # Recompute the hash with the stored salt and compare in constant time.
+    salt = saved.split(":")[0]
+    calculated_hash = password_hash(password, salt)
+    return hmac.compare_digest(calculated_hash, saved)
 
 
 def throttle(request):
+    # Limit authentication attempts per client within a rolling one-minute window.
     key = request.client.host if request.client else "local"
     now = time.monotonic()
     with ATTEMPTS_LOCK:
@@ -59,6 +65,7 @@ def throttle(request):
 
 
 def new_session(engine, user_id):
+    # Generate session and CSRF tokens, storing only a hash of the session token.
     token, csrf = secrets.token_urlsafe(32), secrets.token_hex(32)
     with engine.begin() as connection:
         connection.execute(sessions.delete().where(sessions.c.expires <= int(time.time())))
@@ -68,6 +75,7 @@ def new_session(engine, user_id):
 
 
 def current_user(request):
+    # Look up an active, unexpired session and check CSRF for state-changing requests.
     token = request.cookies.get(COOKIE, "")
     with request.app.state.db.connect() as connection:
         row = connection.execute(select(users.c.id, users.c.username, users.c.role, users.c.display_name, sessions.c.csrf)
@@ -81,6 +89,7 @@ def current_user(request):
 
 
 def require_role(request, *roles):
+    # Reject authenticated users whose role is not permitted for this operation.
     user = current_user(request)
     if user['role'] not in roles:
         raise HTTPException(403, 'This action is not available for your account role.')
@@ -88,10 +97,12 @@ def require_role(request, *roles):
 
 
 def register_routes(app, db, json_body):
+    # Register authentication endpoints using the shared application and database.
     dummy_hash = password_hash("unused password for authentication timing")
 
     @app.post("/api/auth/{action}")
     async def authenticate(action: str, request: Request):
+        # Handle registration, login and logout; public registration cannot create administrators.
         if action not in {"register", "login", "logout"}:
             raise HTTPException(404, "Unknown authentication action.")
         if action == "logout":
@@ -126,5 +137,9 @@ def register_routes(app, db, json_body):
 
     @app.get("/api/me")
     def me(request: Request):
+        # Return the current account information and CSRF token.
         user = current_user(request)
-        return {key: user[key] for key in ["username", "display_name", "role", "csrf"]}
+        account = {}
+        for key in ["username", "display_name", "role", "csrf"]:
+            account[key] = user[key]
+        return account

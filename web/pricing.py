@@ -4,15 +4,16 @@ import hashlib
 import json
 from pathlib import Path
 
-#gets diesel pricing from diesel .py
+# Import the helper that reads the saved diesel price snapshot.
 from data.pricing.read_diesel import get_diesel_price
 
-#follows path to default pricing. Use this instead of hardcoding specific path
+# Resolve the default pricing directory relative to this source file.
 PRICING_DIR = Path(__file__).resolve().parents[1] / 'data/pricing'
 
 
 def budget_references(pricing_dir=None, *, now=None):
     #determine directory to use supplied or default
+    # Load the current diesel reference and compute a fingerprint to detect pricing changes.
     if pricing_dir:
         directory = Path(pricing_dir)
     else:
@@ -23,7 +24,7 @@ def budget_references(pricing_dir=None, *, now=None):
         'status': 'unavailable',
         'diesel': None,
         'issues': []}
-    #gets results of diesel pricing with error exception
+    # Read the current U.S. diesel price; report missing or invalid data.
 
     try:
         diesel_file = directory / 'live/diesel.json'
@@ -36,7 +37,7 @@ def budget_references(pricing_dir=None, *, now=None):
         #when price is ready change status
     if result['diesel']:
         result['status'] = 'ready'
-        # identify changes in the hash from change in pricing
+        # Hash the reference data so callers can detect changed pricing.
         json_data = json.dumps(result, sort_keys=True)
         encoded_data = json_data.encode()
         revision_hash = hashlib.sha256(encoded_data)
