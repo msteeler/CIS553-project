@@ -1,4 +1,5 @@
 .venv/
+/.dvc/
 .DS_Store
 /freight_rfqs_484121.csv
 /data/extraction/

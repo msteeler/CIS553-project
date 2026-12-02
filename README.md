@@ -1,120 +1,151 @@
 # ShipQuote
 
-Shipping RFQ analysis and quotation management with separate analyst and vendor workspaces.
+CIS 553 group project for shipping RFQ analysis and quotation management.
 
-**Upload → text/OCR → extraction → checks → summary → human confirmation → bids → vendor selection.**
+**PDF/text → OCR if needed → structured extraction → source checks → summary → analyst confirmation → contractor bids → vendor selection.**
 
-## Run locally
+Team: Michael Steele, Carter Korzenowski, Alex Forde and Malek Garrach.
+
+## Build and run
+
+Start Docker Desktop with Docker Compose 2.24 or newer, then:
 
 ```bash
-python3 -m venv .venv
+git clone https://github.com/msteeler/CIS553-project.git
+cd CIS553-project
+cp -n .env.example .env
+docker compose build app
+docker compose up --no-build --pull never --detach app
+```
+
+Open **http://127.0.0.1:8000** and create an analyst or contractor account.
+The database tables initialize automatically. Docker includes Python, Tesseract
+and the application dependencies.
+
+Edit `.env` before using the external services:
+
+| Setting | Purpose |
+|---|---|
+| `OPENAI_API_KEY` | LLM provider key for extraction and summaries |
+| `OPENAI_BASE_URL` | Provider endpoint; the example uses the U-M GPT Toolkit |
+| `OPENAI_MODEL` | Model supporting the Responses API and JSON Schema output |
+| `EIA_API_KEY` | Diesel-price references for optional budgets |
+| `ORS_API_KEY` | Address lookup and truck road mileage for optional budgets |
+
+Keep `.env` private. If you change it while Docker is running, apply the changes
+with `docker compose up --no-build --detach --force-recreate app`.
+
+Stop the app with `docker compose down`. Named volumes preserve accounts,
+uploads and saved results; `docker compose down --volumes` deletes those data.
+
+## Use the application
+
+- **RFQ analyst:** upload PDFs or enter a description, analyze, review uncertain
+  or missing fields, confirm requirements and publish. Compare at least two bids
+  and confirm a vendor. Selection closes bidding.
+- **Contractor:** read published requirements, optionally calculate a budget,
+  then choose an offered price, delivery date and conditions. Save a private draft
+  or submit the quotation. Submitted quotations are locked; each contractor sees
+  their own selected/not-selected result.
+- **Administrator:** inspect database records, manage account access, and
+  archive/restore RFQs. Changes are logged. Admin is unavailable in public signup.
+
+Create a Docker admin, then sign in through the normal login page:
+
+```bash
+docker compose exec app python -m web.admin --username your_admin
+```
+
+The command prompts for a password of 12–128 characters. Use different browser
+profiles, or a normal and a private window, to demonstrate different roles.
+
+## Data and examples
+
+Original documents are included in [`data/raw/`](data/raw/), organized by RFQ
+folder: 180 files, approximately 78 MB. Cloning the repository retrieves them
+directly. The current application accepts **PDF uploads**; Word, spreadsheet,
+email and other files remain reference material in the original collection.
+
+For a small synthetic example, paste [`data/sample_rfq.txt`](data/sample_rfq.txt)
+into an RFQ description. Automated tests use synthetic fixtures and temporary
+databases, not the raw collection. Original documents remain unchanged; generated
+outputs are saved separately. Upload a PDF from a chosen RFQ folder to analyze it.
+
+## Development and testing
+
+For development without Docker, use Python 3.12 and install Tesseract separately
+(`brew install tesseract` on macOS):
+
+```bash
+python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-test.txt
 cp -n .env.example .env
 python -m uvicorn web.app:app --host 127.0.0.1 --port 8000
 ```
 
-Configure `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `OPENAI_MODEL` in `.env` before
-analysis. The endpoint must support the Responses API and structured JSON output.
-`EIA_API_KEY` enables fuel-price updates; `ORS_API_KEY` enables address lookup and
-truck road mileage. Install Tesseract for scanned PDFs (`brew install tesseract`
-on macOS). Open **http://127.0.0.1:8000** and create an account.
+In the activated environment, run:
 
-## Docker and CI
+```bash
+python -m ruff check .
+python -m pytest tests/unit tests/api
+```
 
-With Docker Desktop running, use Docker Compose 2.24 or newer. Copy `.env.example`
-to `.env` and configure the API credentials described above.
+Ruff performs static analysis; pytest runs unit and API tests. External calls are
+mocked or avoided. The automated checks require no real LLM or pricing keys.
+CI also produces a coverage report. Execution evidence is available in
+[GitHub Actions](https://github.com/msteeler/CIS553-project/actions).
 
-After the first successful publishing run on `main`, the private image is available
-at `ghcr.io/msteeler/cis553-project:latest` for Intel/AMD and Apple Silicon machines.
-The professor needs read access to the repository/package. Sign in with his GitHub
-username and enter a **classic personal access token with `read:packages`** at the
-password prompt, then pull and run:
+## CI/CD and deployment
+
+GitHub Actions checks pull requests targeting `main` and pushes to `main`. It runs
+Ruff and automated tests, builds the Docker image, verifies OCR and checks
+container startup. Successful main builds automatically publish Intel/AMD and
+Apple Silicon images to GitHub Container Registry.
+
+Authorized users can download and run the published image instead of building:
 
 ```bash
 docker login ghcr.io -u YOUR_GITHUB_USERNAME
-docker compose pull
-docker compose up --no-build --detach
+docker compose pull app
+docker compose up --no-build --detach app
 ```
 
-To build from source instead, run `docker compose up --build --detach`.
-Stop with `docker compose down`. To pin a submission version, set `SHIPQUOTE_IMAGE`
-in `.env` to the same image address with the full published commit SHA as its tag.
+The image is `ghcr.io/msteeler/cis553-project:latest`. It is private: the package
+owner must grant read access, and login uses a GitHub classic token with
+`read:packages`. The public-source build above requires no private registry access.
 
-Open **http://127.0.0.1:8000**. Compose reads your optional `.env` at runtime;
-credentials and existing RFQ data are excluded from the image. Docker starts with
-its own database. Named volumes preserve users, uploads and fuel snapshots across
-restarts; `down --volumes` deletes those Docker data. Create an admin with
-`docker compose exec app python -m web.admin --username your_admin`.
+**Hosted demo:** https://shipquote.onrender.com. It is a separate Render deployment;
+publishing the Docker image does not automatically update that website. Render
+Free local SQLite records and uploaded files are lost on restart, redeploy or
+sleep. Use local Docker for persistent demo data, or configure durable storage
+before relying on the hosted service for long-term use.
 
-GitHub Actions checks pull requests to `main` and pushes to `main`: Ruff, startup,
-unit tests and coverage, then Docker build, synthetic OCR and isolated startup
-checks. Successful `main` runs then publish `latest` and commit-SHA image tags using
-GitHub's built-in token; PRs never publish. The image stays private by default.
-These checks do not call the AI or pricing providers. Image publishing delivers
-the application for local use; it does not host a public website.
+On a host without shell access, privately set `RFQ_ADMIN_USERNAME` and
+`RFQ_ADMIN_PASSWORD`, then redeploy. Startup creates that admin if absent; it does
+not promote or reset an existing account.
 
-## Use the app
-
-**Analyst:** upload an RFQ, analyze it, resolve flagged or missing information,
-confirm the shipment and publish it. Compare at least two submitted offers,
-optionally generate a recommendation, then **Confirm vendor**. This closes bidding
-and locks the RFQ. The selection note is optional.
-
-Extracted fields show High/Medium/Low source support, not accuracy percentages.
-Review fields as needed; flagged proposals do not block a summary of supported
-facts. Missing shipment inputs still need completion before confirmation.
-
-**Vendor:** review published RFQs. To estimate costs, locate the addresses, confirm
-the matches and calculate road miles. Enter MPG, non-fuel cost/mile, markup and
-extra costs, then choose your actual bid. Submitted bids are locked. Each vendor receives only its
-own Selected/Not selected notification, refreshed every 15 seconds while visible.
-Use separate browser profiles to try both roles.
-
-**Admin:** browse database tables/JSON, enable or disable accounts, and archive or
-restore RFQs. Actions are logged; passwords and session secrets are hidden. Create
-an admin locally, then sign in normally (admin is unavailable in signup):
-
-```bash
-python -m web.admin --username your_admin
-```
-
-Comparisons prioritize earliest delivery inside the required window, then lowest
-price. When requested, the LLM can
-review written vendor conditions against the RFQ. Technical compliance still needs
-human review. New document versions and previously published bids stay separate.
-
-## Code map
+## Architecture and limits
 
 | Location | Purpose |
 |---|---|
-| `ShipQuote/` | HTML/CSS and JavaScript views; `quotations.js` renders bid decisions |
-| `web/app.py` | RFQ upload and background analysis endpoints |
-| `web/auth.py` | Authentication, roles and expiring sessions |
-| `web/admin.py` | Database browsing, account controls, RFQ archiving and admin bootstrap |
-| `web/market.py` | Publication, vendor bids, comparison and vendor-confirmation endpoints |
-| `web/store.py` | SQL records, ownership, versions and atomic vendor selection |
-| `web/workflow.py` | Connect the AI functions to saved run files |
-| `rfq/` | PDF/OCR, extraction, evidence checks, summaries, confirmation and pricing rules |
-| `prompts/`, `schemas/` | LLM instructions and structured-data contracts |
-| `data/pricing/` | Fuel collection, geocoding and truck-route collection |
-| `docs/` | Reference architecture and project PDFs |
+| `ShipQuote/` | HTML, CSS and JavaScript role workspaces |
+| `web/` | FastAPI endpoints, authentication and SQL persistence |
+| `rfq/` | Reading/OCR, extraction, checks, summaries and business rules |
+| `prompts/`, `schemas/` | LLM instructions and structured output definitions |
+| `data/pricing/` | Fuel references, geocoding and truck route collection |
+| `tests/` | Unit and API tests |
+| `docs/` | Architecture and [Phase III report](docs/Phase_III_Report.pdf) |
 
-Data are plain dictionaries/JSON; processing rules are functions (Data-Oriented
-Programming). The optional CLI is documented by `python extract_rfq.py --help`.
-Pricing commands are in [data/pricing/README.md](data/pricing/README.md).
-Dataset download instructions are in [DATA_WORKFLOW.md](DATA_WORKFLOW.md).
+Data-Oriented Programming keeps records as dictionaries/JSON and processing rules
+as functions. SQLite defaults to `data/app/rfq.sqlite3`; original uploads and
+versioned outputs live under `data/app/`. These runtime files are excluded from Git.
+Docker stores them in named volumes. The raw collection is excluded from the
+Docker image; select files from your checkout when uploading through the browser.
 
-## Storage and current limits
-
-SQLite defaults to `data/app/rfq.sqlite3`. PDFs, original AI responses, derived
-checks, summaries and decisions are separate files under `data/app/<rfq_id>/`.
-The database references those files. New outputs preserve previous results.
-Credentials, databases, generated runs and local backups are excluded from Git.
-
-Web estimates use saved ORS road miles and contractor inputs; unknown fees stay
-unknown. Routes include travel to pickup and an optional return. Generic truck
-routing does not validate actual vehicle restrictions or live traffic. Shared LTL tariffs are not implemented.
-Evidence matching is not a factuality score. Independent labeled RFQs are still
-needed for summary-quality evaluation. Automated tests and CI are included;
-hosted deployment is pending. This prototype uses one server process and local file storage.
+Source-support labels are not accuracy probabilities. Independent reference RFQs
+are still needed to measure AI quality. Budgets use saved ORS mileage, EIA diesel
+and contractor assumptions; unknown fees remain unknown. Ranking prioritizes
+earliest delivery within the required window, then price. Technical compliance,
+vehicle restrictions and shared LTL tariffs are not automatically verified.
+The prototype runs as one server process.
