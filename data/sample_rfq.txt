@@ -1,0 +1,14 @@
+Synthetic RFQ for classroom demonstration; not a live shipment or a carrier quote.
+
+Title: Dedicated truck shipment from Detroit to Chicago
+Pickup location: Detroit, Michigan 48201, USA.
+Delivery location: Chicago, Illinois 60601, USA.
+Cargo: One crated shipment of non-hazardous machine parts.
+Total shipment weight, including the crate: 1,200 lb.
+Packaged dimensions, length x width x height: 48 x 40 x 36 in.
+Required transportation: FTL / dedicated truck; do not combine with other shipments.
+Pickup window: 2026-12-14 through 2026-12-15.
+Delivery window: 2026-12-16 through 2026-12-18.
+Keep the crate dry and secured during transit. No temperature control is required.
+The shipper loads at pickup and the receiver unloads at delivery.
+The contractor must include applicable fees in its offer and state any exceptions.
